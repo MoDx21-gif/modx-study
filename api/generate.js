@@ -111,7 +111,6 @@ ${commonJsonSpec}
         temperature: 0.4,
         ...(useSearch ? {} : { responseMimeType: 'application/json' })
       },
-      ...(useSearch ? { tools: [{ google_search: {} }] } : {})
     };
 
     const gRes = await fetch(url, {
