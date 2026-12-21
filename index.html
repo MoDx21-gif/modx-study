@@ -120,6 +120,16 @@ footer{position:fixed;z-index:5;left:0;right:0;bottom:0;background:var(--solid);
 [hidden]{display:none!important}
 @media (max-width:480px){.wrap{padding:8px}.glass{padding:12px}.tools{width:100%}.tools select{flex:1;max-width:none}.msg{max-width:96%}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* ─── Book Page-Turn Feel ─── */
+@keyframes pageFlipIn{from{opacity:0;transform:perspective(1200px) rotateY(-12deg) translateY(12px)}to{opacity:1;transform:perspective(1200px) rotateY(0) translateY(0)}}
+.view.on{animation:pageFlipIn .55s cubic-bezier(.22,1,.36,1) both;transform-origin:center right}
+html[dir="ltr"] .view.on{transform-origin:center left}
+#lectureList article{position:relative;border-radius:14px 20px 20px 14px;box-shadow:inset -8px 0 18px rgba(0,0,0,.06),0 10px 28px rgba(0,0,0,.08);transition:transform .28s cubic-bezier(.22,1,.36,1),box-shadow .28s}
+html[dir="ltr"] #lectureList article{border-radius:20px 14px 14px 20px;box-shadow:inset 8px 0 18px rgba(0,0,0,.06),0 10px 28px rgba(0,0,0,.08)}
+#lectureList article:hover{transform:translateY(-4px) rotate(-.3deg);box-shadow:inset -8px 0 18px rgba(0,0,0,.07),0 18px 36px rgba(0,0,0,.14)}
+.page-num{display:inline-block;font-size:.74rem;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--accent);color:var(--on);margin-bottom:6px}
+.studying-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 </style>
 </head>
 <body>
@@ -199,7 +209,7 @@ footer{position:fixed;z-index:5;left:0;right:0;bottom:0;background:var(--solid);
       <div class="glass stack" id="lectureHead">
         <input type="search" class="search" data-tp="search" data-ta="search">
         <div class="bar"><i id="doneFill"></i></div>
-        <div class="row"><span class="muted grow" id="doneText"></span><button class="btn" type="button" id="exportBtn" data-t="export"></button></div>
+        <div class="studying-bar"><span class="muted" id="doneText"></span><div class="row"><button class="btn primary" type="button" id="studyingBtn"></button><button class="btn" type="button" id="exportBtn" data-t="export"></button></div></div>
         <div id="sourceBox"></div>
         <div id="reviewNotes"></div>
       </div>
@@ -302,7 +312,7 @@ ar: {
   material: 'المادة', dropTitle: 'اضغط أو اسحب ملفات PDF هنا', dropHint: 'حتى 10 ملفات، كل ملف 3 ميجابايت كحد أقصى',
   lesson: 'أو اكتب اسم المادة / الدرس (بدون ملفات)', lessonPh: 'مثال: البناء الضوئي', privacy: 'تُرسل ملفاتك وبياناتك إلى خدمة ذكاء اصطناعي لإعداد المراجعة، فلا ترفع معلومات حساسة.',
   generate: 'أنشئ المراجعة', voice: 'الصوت', voiceMale: 'صوت رجالي', voiceFemale: 'صوت نسائي', speed: 'السرعة', welcome: '🔊 رسالة الترحيب',
-  listen: '🔊 استمع', stop: '⏹ إيقاف', search: 'ابحث في المحاضرات والبطاقات', export: 'تصدير / طباعة', done: 'تم', markDone: 'علّم كمكتمل',
+  listen: '🔊 استمع', stop: '⏹ إيقاف', search: 'ابحث في المحاضرات والبطاقات', export: 'تصدير / طباعة', studyingOn: '📖 أنا بذاكر دلوقتي ({t})', studyingOff: '📖 ابدأ المذاكرة والمؤقت', pageOf: 'صفحة {x} من {y}', done: 'تم', markDone: 'علّم كمكتمل',
   progressDone: '{x} / {y} محاضرات مكتملة', showLinks: 'عرض روابط المصادر', hideLinks: 'إخفاء روابط المصادر', sources: 'المصادر',
   concepts: 'المفاهيم الأساسية', definitions: 'التعريفات', formulas: 'القوانين والصيغ', traps: 'فخاخ الامتحان', summary: 'الملخص',
   assistant: 'المساعد الدراسي', qPlan: 'خطة مذاكرة', qSimplify: 'بسّط الأجزاء الصعبة', qQuestions: 'أسئلة متوقعة', qLast: 'ملخص ليلة الامتحان',
@@ -336,7 +346,7 @@ en: {
   material: 'Material', dropTitle: 'Tap or drop PDF files here', dropHint: 'Up to 10 files, 3 MB each',
   lesson: 'Or type a subject / lesson name (no files)', lessonPh: 'e.g. Photosynthesis', privacy: 'Your files and profile are sent to an AI service to build the review, so do not upload sensitive information.',
   generate: 'Create review', voice: 'Voice', voiceMale: 'Male voice', voiceFemale: 'Female voice', speed: 'Speed', welcome: '🔊 Play Welcome',
-  listen: '🔊 Listen', stop: '⏹ Stop', search: 'Search lectures and flashcards', export: 'Export / print', done: 'Done', markDone: 'Mark as done',
+  listen: '🔊 Listen', stop: '⏹ Stop', search: 'Search lectures and flashcards', export: 'Export / print', studyingOn: '📖 Studying now ({t})', studyingOff: '📖 Start Studying & Timer', pageOf: 'Page {x} of {y}', done: 'Done', markDone: 'Mark as done',
   progressDone: '{x} / {y} lectures done', showLinks: 'Show source links', hideLinks: 'Hide source links', sources: 'Sources',
   concepts: 'Core concepts', definitions: 'Definitions', formulas: 'Formulas and rules', traps: 'Exam traps', summary: 'Summary',
   assistant: 'Study assistant', qPlan: 'Study Plan', qSimplify: 'Simplify Hard Parts', qQuestions: 'Expected Exam Questions', qLast: 'Last-Night Summary',
@@ -614,14 +624,23 @@ async function prepareFile(file) {
   return item;
 }
 /* First-fit decreasing: each batch stays under 2.5 MB raw and 3 files; a larger single file goes alone. */
+function naturalCompare(a, b) {
+  return String(a || '').localeCompare(String(b || ''), undefined, { numeric: true, sensitivity: 'base' });
+}
 function makeBatches(items) {
-  var LIMIT = 2500000, batches = [];
-  items.slice().sort(function (a, b) { return b.size - a.size; }).forEach(function (item) {
-    var fit = batches.filter(function (b) { return b.size + item.size <= LIMIT && b.items.length < 3; })[0];
-    if (fit) { fit.items.push(item); fit.size += item.size; }
-    else batches.push({ items: [item], size: item.size });
+  // Keep files in natural PDF order (1, 2, 3...10) so lectures stay strictly ordered!
+  var LIMIT = 2500000, batches = [], cur = [], curSize = 0;
+  items.slice().sort(function (a, b) { return naturalCompare(a.name, b.name); }).forEach(function (item) {
+    if (cur.length && (curSize + item.size > LIMIT || cur.length >= 3)) {
+      batches.push(cur);
+      cur = [];
+      curSize = 0;
+    }
+    cur.push(item);
+    curSize += item.size;
   });
-  return batches.map(function (b) { return b.items; });
+  if (cur.length) batches.push(cur);
+  return batches;
 }
 
 /* ============ demo content (clearly labelled, no facts or references invented) ============ */
@@ -751,6 +770,7 @@ async function generate() {
       }
     }
     if (result.lectures.length) {
+      if (files.length) result.lectures.sort(function (a, b) { return naturalCompare(a.file || a.title, b.file || b.title); });
       review = result;
       chat = [];
       quizAnswers = {};
@@ -760,6 +780,7 @@ async function generate() {
       renderChat();
       if (result.demo) notes.push({ text: t('demoNote') });
       notes.push({ text: t('ready') });
+      if (!timer.endAt) toggleTimer();
       if (notes.every(function (n) { return !n.error; })) showTab('lectures');
     }
   } catch (e) {
@@ -782,6 +803,7 @@ function addFiles(list) {
     if (files.length >= 10) { if (!notes.some(function (n) { return n.text === t('tooMany'); })) notes.push({ error: true, text: t('tooMany') }); return; }
     files.push(f);
   });
+  files.sort(function (a, b) { return naturalCompare(a.name, b.name); });
   genNotes(notes);
   renderFiles();
 }
@@ -819,7 +841,7 @@ function renderLectures() {
   $('lectureList').innerHTML = review.lectures.map(function (l, i) {
     var done = review.done.indexOf(i) >= 0;
     return '<article class="glass' + (done ? ' done' : '') + '" data-item dir="' + (review.lang === 'ar' ? 'rtl' : 'ltr') + '">' +
-      '<h3>' + esc(l.title) + '</h3><p class="muted"><bdi>' + esc(l.file) + '</bdi></p>' + lectureBody(l, T[review.lang]) +
+      '<span class="page-num">' + esc(t('pageOf', { x: i + 1, y: review.lectures.length })) + '</span><h3>' + esc(l.title) + '</h3><p class="muted"><bdi>' + esc(l.file) + '</bdi></p>' + lectureBody(l, T[review.lang]) +
       '<div class="row" style="margin-top:12px" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '"><button type="button" class="btn" data-listen="lecture" data-i="' + i + '">' + esc(t('listen')) + '</button>' +
       '<button type="button" class="btn" data-done="' + i + '" aria-pressed="' + done + '">' + (done ? '✓ ' + esc(t('done')) : esc(t('markDone'))) + '</button></div></article>';
   }).join('');
@@ -1115,8 +1137,8 @@ function welcomeText() {
   var name = (profile.name || '').trim().split(/\s+/)[0] || '';
   if (lang === 'ar') {
     var g = profile.gender;
-    return (g === 'female' ? 'أهلاً بكِ' : g === 'male' ? 'أهلاً بكَ' : 'أهلاً وسهلاً') + (name ? ' يا ' + name : '') + ' في منصة مودكس للمراجعة الذكية. ' +
-      (g === 'female' ? 'ارفعي ملفاتكِ أو اكتبي اسم الدرس، وبالتوفيق.' : g === 'male' ? 'ارفع ملفاتك أو اكتب اسم الدرس، وبالتوفيق.' : 'يمكن رفع الملفات أو كتابة اسم الدرس. بالتوفيق.');
+    return (g === 'female' ? 'أهلاً بيكي' : g === 'male' ? 'أهلاً بيك' : 'أهلاً وسهلاً') + (name ? ' يا ' + name : '') + '، نورت منصة مودكس. ' +
+      (g === 'female' ? 'ارفعي ملفاتك أو اكتبي اسم الدرس، وهنذاكر سوا خطوة بخطوة. يلا بينا!' : g === 'male' ? 'ارفع ملفاتك أو اكتب اسم الدرس، وهنذاكر سوا خطوة بخطوة. يلا بينا!' : 'ارفع الملفات أو اكتب اسم الدرس، وهنذاكر سوا خطوة بخطوة. يلا بينا!');
   }
   return 'Welcome' + (name ? ', ' + name : '') + ', to the MoDx Smart Study Platform. Upload your files or type a lesson name. Good luck!';
 }
@@ -1157,6 +1179,7 @@ function renderTimer() {
   $('clock').textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
   $('timerMode').textContent = t(timer.mode);
   $('timerStart').textContent = t(timer.endAt ? 'pause' : 'start');
+  if ($('studyingBtn')) $('studyingBtn').textContent = timer.endAt ? t('studyingOn', { t: $('clock').textContent }) : t('studyingOff');
   if (timer.endAt && left === 0) {
     var finished = timer.mode;
     switchMode();
@@ -1300,6 +1323,7 @@ document.addEventListener('click', function (e) {
     linksOpen = false;
     renderReview();
     renderChat();
+    if (!timer.endAt) toggleTimer();
     return showTab('lectures');
   }
   if (b.id === 'linksBtn') { linksOpen = !linksOpen; renderSources(); $('linksBtn').focus(); }
@@ -1338,6 +1362,7 @@ $('rate').addEventListener('input', function () {
   safeSet('modx_voice', voice);
 });
 $('timerStart').addEventListener('click', toggleTimer);
+if ($('studyingBtn')) $('studyingBtn').addEventListener('click', function () { toggleTimer(); });
 $('timerReset').addEventListener('click', function () { stopTimer(); timer.left = DUR[timer.mode]; renderTimer(); });
 $('timerSkip').addEventListener('click', switchMode);
 window.addEventListener('online', function () { backendDown = false; renderStatus(); });
