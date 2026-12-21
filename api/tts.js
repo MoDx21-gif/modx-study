@@ -1,5 +1,5 @@
 // Vercel Serverless Function: /api/tts
-// Returns raw audio/wav bytes to match index.html blob playback directly.
+// Warm, natural Egyptian Arabic human-like speech via Gemini TTS (returns raw audio/wav).
 
 function getGeminiKeys() {
   const multi = (process.env.GEMINI_API_KEYS || '').split(',').map(k => k.trim()).filter(Boolean);
@@ -43,9 +43,16 @@ module.exports = async function handler(req, res) {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
     const text = String(body.text || '').trim().slice(0, 650);
     const gender = body.gender === 'female' ? 'female' : 'male';
+    const isArabic = /[\u0600-\u06FF]/.test(text);
     if (!text) return res.status(400).json({ error: { code: 'bad_request' } });
 
-    const voiceName = gender === 'female' ? 'Aoede' : 'Charon';
+    const voiceName = gender === 'female' ? 'Sulafat' : 'Orus';
+    const stylePrompt = isArabic
+      ? (gender === 'female'
+          ? `انطقي النص التالي بصوت بنت مصرية طبيعي ودافئ وبشري جداً وباللهجة المصرية العامية اللطيفة، كأنك دكتورة مصرية قريبة من طلابها بتشرح بهدوء وابتسامة ووقفات تنفس طبيعية، مش صوت آلي أبداً. لا تقرئي هذه التعليمات، اقرئي النص فقط:\n${text}`
+          : `انطق النص التالي بصوت راجل مصري طبيعي ودافئ وبشري جداً وباللهجة المصرية العامية الهادية، كأنك دكتور مصري قريب من طلابه بيشرح بهدوء ووضوح ووقفات تنفس طبيعية، مش صوت آلي أبداً. لا تقرأ هذه التعليمات، اقرأ النص فقط:\n${text}`)
+      : `Read the following text naturally in a warm, friendly human tutor voice with natural pacing and pauses:\n${text}`;
+
     const models = getTtsModels();
     const start = Math.floor(Math.random() * keys.length);
 
@@ -59,7 +66,7 @@ module.exports = async function handler(req, res) {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
-                contents: [{ parts: [{ text }] }],
+                contents: [{ parts: [{ text: stylePrompt }] }],
                 generationConfig: {
                   responseModalities: ['AUDIO'],
                   speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } }
@@ -83,9 +90,8 @@ module.exports = async function handler(req, res) {
           }
           const rateMatch = mime.match(/rate=(\d+)/);
           const rate = rateMatch ? Number(rateMatch[1]) : 24000;
-          const wav = pcm16ToWav(rawBuf, rate);
           res.setHeader('Content-Type', 'audio/wav');
-          return res.status(200).send(wav);
+          return res.status(200).send(pcm16ToWav(rawBuf, rate));
         } catch (e) {}
       }
     }
