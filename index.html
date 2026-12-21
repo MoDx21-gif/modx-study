@@ -303,7 +303,7 @@
               <div id="dropzone" class="dropzone rounded-3xl p-6 text-center space-y-2 cursor-pointer">
                 <div class="w-12 h-12 mx-auto rounded-2xl accent-bg flex items-center justify-center text-xl">📄</div>
                 <p class="font-extrabold text-sm">اسحب ملفات PDF هنا أو اضغط للاختيار</p>
-                <p class="text-[11px] muted">يدعم حتى 6 ملفات في المرة الواحدة (محاضرات أو مراجعة)</p>
+                <p class="text-[11px] muted">يدعم حتى 10 ملفات في المرة الواحدة (محاضرات أو مراجعة)</p>
                 <input id="pdf-input" type="file" accept=".pdf" multiple class="hidden" />
               </div>
               <div id="files-list" class="space-y-2"></div>
@@ -561,7 +561,7 @@
       for (const f of files) {
         if (!/\.pdf$/i.test(f.name)) { toast(`الملف "${f.name}" مش PDF`); continue; }
         if (f.size > MAX_PDF_BYTES) { toast(`"${f.name}" أكبر من 4 ميجا — قسّمه أو صغّر حجمه`); continue; }
-        if (uploadedFiles.length >= 6) { toast('الحد الأقصى 6 ملفات في المرة الواحدة'); break; }
+        if (uploadedFiles.length >= 6) { toast('الحد الأقصى 10 ملفات في المرة الواحدة'); break; }
         uploadedFiles.push(f);
         added++;
       }
@@ -786,7 +786,7 @@
 
       try {
         const pdfs = state.mode === 'pdf'
-          ? await Promise.all(uploadedFiles.slice(0, 6).map(async f => ({ name: f.name, base64: await fileToBase64(f) })))
+          ? await Promise.all(uploadedFiles.slice(0, 10).map(async f => ({ name: f.name, base64: await fileToBase64(f) })))
           : [];
         const res = await fetch('/api/generate', {
           method: 'POST',
