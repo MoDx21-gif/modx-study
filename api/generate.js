@@ -1,5 +1,24 @@
 // Vercel Serverless Function: /api/generate
-// Supports: (a) Uploaded PDFs via base64, OR (b) Auto-research via Google Search grounding.
+// Supports: (a) Uploaded PDFs via base64 (up to 10), OR (b) Auto-research prompt.
+// Optional: GEMINI_API_KEYS (comma-separated backup keys) with fallback to GEMINI_API_KEY.
+
+function getApiKeys() {
+  const multi = (process.env.GEMINI_API_KEYS || '')
+    .split(',')
+    .map(k => k.trim())
+    .filter(Boolean);
+  if (multi.length) return multi;
+  const single = (process.env.GEMINI_API_KEY || '').trim();
+  return single ? [single] : [];
+}
+
+function friendlyStatusError(status) {
+  if (status === 429) return 'الموقع عليه ضغط لحظي من الطلبات — استنى 10 ثواني وجرّب تاني.';
+  if (status === 413) return 'حجم الملف أكبر من المسموح على السيرفر (الحد 3 ميجا لكل PDF).';
+  if (status === 503 || status === 504) return 'خادم الذكاء الاصطناعي مشغول لحظيًا — جرّب تاني بعد ثواني.';
+  if (status === 401 || status === 403) return 'مفتاح التشغيل غير صالح أو منتهي الصلاحية.';
+  return 'حصل خطأ مؤقت أثناء تجهيز المراجعة — جرّب تاني بعد لحظة.';
+}
 
 module.exports = async function handler(req, res) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -10,8 +29,8 @@ module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
+  const apiKeys = getApiKeys();
+  if (!apiKeys.length) {
     return res.status(500).json({ error: 'مفتاح GEMINI_API_KEY غير مضاف على السيرفر.' });
   }
 
@@ -28,7 +47,7 @@ module.exports = async function handler(req, res) {
     const courseTitle = (body.courseTitle || '').toString().trim() || 'المادة الدراسية';
     const subjectsList = (body.subjectsList || courseTitle).toString().trim();
     const style = (body.style || 'eg').toString();
-    const mode = (body.mode || 'pdf').toString(); // 'pdf' | 'auto'
+    const mode = (body.mode || 'pdf').toString();
     const pdfs = Array.isArray(body.pdfs) ? body.pdfs : [];
 
     const profileLine = [
@@ -74,7 +93,7 @@ module.exports = async function handler(req, res) {
     const useSearch = mode === 'auto' || pdfs.length === 0;
     const promptText = useSearch
       ? `أنت دكتورة جامعية خبيرة وبتساعدي الطالب (${profileLine}).
-الطالب معندوش ملفات PDF وطلب منك تبحثي تلقائيًا من مصادر أكاديمية وتعليمية موثوقة ومعتمدة عن المواد/الموضوعات دي:
+الطالب معندوش ملفات PDF وطلب منك تجهزي له مراجعة شاملة ومنظمة للمواد/الموضوعات دي:
 "${subjectsList}"
 اعملي له مراجعة شاملة ومتدرجة تناسب سنه ومرحلته الدراسية (${stage}${major ? ' - ' + major : ''}${year ? ' - ' + year : ''}) وبأسلوب ${styleDesc}.
 ${commonJsonSpec}
@@ -82,19 +101,19 @@ ${commonJsonSpec}
 - حط من 3 إلى 5 محاضرات مرتبة تغطي أهم أساسيات وتريكات "${subjectsList}".
 - لكل محاضرة حط 2 إلى 3 أسئلة صح/خطأ في quiz.
 - حط من 4 إلى 6 بطاقات حفظ في flashcards.
-- متكتبش روابط URL جوه الشرح أو الملخص؛ اذكر بس اسم المصدر لو احتجت (مثلاً: من موقع كذا).`
+- متكتبش روابط URL جوه الشرح أو الملخص؛ اذكر بس اسم المصدر لو احتجت.`
       : `أنت دكتورة جامعية خبيرة وبتساعدي الطالب (${profileLine}).
-اقرئي ملفات الـ PDF المرفقة بالكامل واعملي له مراجعة شاملة ${styleDesc} تناسب مستواه.
+اقرئي ملف الـ PDF المرفق بالكامل واعملي له مراجعة شاملة ${styleDesc} تناسب مستواه.
 ${commonJsonSpec}
 قواعد:
-- غطي كل ملفات الـ PDF المرفقة في شكل محاضرات مرتبة.
+- غطي محتوى الملف في شكل محاضرة أو أكتر مرتبة وواضحة.
 - لكل محاضرة حط 2 إلى 4 أسئلة صح/خطأ في quiz.
 - حط من 4 إلى 6 بطاقات حفظ في flashcards.
-- متكتبش روابط URL جوه الشرح أو الملخص؛ اذكر بس اسم المصدر لو احتجت (مثلاً: من موقع كذا).`;
+- متكتبش روابط URL جوه الشرح أو الملخص؛ اذكر بس اسم المصدر لو احتجت.`;
 
     const parts = [{ text: promptText }];
     if (!useSearch) {
-      for (const pdf of pdfs.slice(0, 6)) {
+      for (const pdf of pdfs.slice(0, 10)) {
         if (pdf && pdf.base64) {
           const cleanB64 = String(pdf.base64).replace(/^data:application\/pdf;base64,/, '');
           parts.push({ inlineData: { mimeType: 'application/pdf', data: cleanB64 } });
@@ -103,45 +122,46 @@ ${commonJsonSpec}
     }
 
     const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-
     const payload = {
       contents: [{ role: 'user', parts }],
       generationConfig: {
         temperature: 0.4,
-        ...(useSearch ? {} : { responseMimeType: 'application/json' })
-      },
+        responseMimeType: 'application/json'
+      }
     };
 
-    const gRes = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
+    let lastStatus = 500;
+    let data = null;
 
-    if (!gRes.ok) {
-      const errTxt = await gRes.text();
-      return res.status(gRes.status).json({ error: 'Gemini API error', details: errTxt.slice(0, 500) });
+    const startIdx = Math.floor(Math.random() * apiKeys.length);
+    for (let i = 0; i < apiKeys.length; i++) {
+      const apiKey = apiKeys[(startIdx + i) % apiKeys.length];
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const gRes = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (gRes.ok) {
+        data = await gRes.json();
+        break;
+      }
+      lastStatus = gRes.status;
+      if (lastStatus !== 429 && lastStatus !== 503) break;
     }
 
-    const data = await gRes.json();
+    if (!data) {
+      return res.status(lastStatus).json({ error: friendlyStatusError(lastStatus) });
+    }
+
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
     const jsonMatch = rawText.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
-      return res.status(500).json({ error: 'لم يتم إرجاع JSON صالح من الذكاء الاصطناعي' });
+      return res.status(500).json({ error: 'لم يتم إرجاع JSON صالح من الذكاء الاصطناعي — جرّب تاني.' });
     }
     const parsed = JSON.parse(jsonMatch[0]);
-
-    // Attach verified grounding web sources when Google Search was used
-    const chunks = data?.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
-    const groundedSources = chunks
-      .filter(c => c.web && c.web.uri)
-      .slice(0, 6)
-      .map(c => ({ title: c.web.title || c.web.uri, url: c.web.uri }));
-    if (groundedSources.length) parsed.sources = groundedSources;
-
     return res.status(200).json(parsed);
   } catch (err) {
-    return res.status(500).json({ error: 'حدث خطأ أثناء تجهيز المراجعة', details: String(err.message || err) });
+    return res.status(500).json({ error: 'حدث خطأ أثناء تجهيز المراجعة — جرّب تاني بعد لحظة.' });
   }
 };
