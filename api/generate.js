@@ -211,7 +211,7 @@ module.exports = async function handler(req, res) {
 Student profile: ${profileLine || 'student'}.
 Write in: ${styleDesc}. Output language: ${lang === 'ar' ? 'Arabic' : 'English'}.
 Address the student naturally matching their name and gender.
-Summarize ALL attached study files clearly and accurately, focusing on the most important exam concepts, definitions, formulas, and exam traps. Create one lecture per file. Do NOT include URLs in text.
+Summarize ALL attached study files clearly and accurately, focusing on the most important exam concepts, definitions, formulas, and exam traps. Create EXACTLY one lecture per file IN THE EXACT SAME ORDER as the attached files (Lecture 1 = File 1, Lecture 2 = File 2, etc.). Keep the original filename verbatim in the "file" field. Do NOT include URLs in text.
 ${schema}`;
       parts.push({ text: promptText });
       for (const f of files.slice(0, 10)) {
