@@ -1,6 +1,6 @@
 {
   "name": "modx-study-platform",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "private": true,
-  "description": "MoDx official interactive student study platform — 10-PDF sequential batching + retry + multi-key support."
+  "description": "MoDx v4 — Luxury Animated Arabic Student Study Platform with Smart Batching, Multi-Key/Multi-Model Failover, Wikipedia Auto-Research, 12 Themes, and Gender-Aware AI Voice."
 }
