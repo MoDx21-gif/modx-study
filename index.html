@@ -1054,8 +1054,8 @@ function pickVoice(voices, l, gender) {
   voices.forEach(function (v) {
     if (String(v.lang).toLowerCase().indexOf(l) !== 0 || /espeak|compact/i.test(v.name + v.voiceURI)) return;
     var score = /natural|neural/i.test(v.name) ? 50 : /enhanced|premium/i.test(v.name + v.voiceURI) ? 40 : /^google/i.test(v.name) ? 30 : /samantha|daniel|majed|maged/i.test(v.name) ? 20 : 0;
-    if (!score) return;
-    if ((gender === 'female' ? female : male).test(v.name)) score += 5;
+    if (!score) score = 5; // allow any matching language voice as graceful fallback
+    if ((gender === 'female' ? female : male).test(v.name)) score += 10;
     if (score > bestScore) { bestScore = score; best = v; }
   });
   return best;
