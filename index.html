@@ -303,7 +303,7 @@
               <div id="dropzone" class="dropzone rounded-3xl p-6 text-center space-y-2 cursor-pointer">
                 <div class="w-12 h-12 mx-auto rounded-2xl accent-bg flex items-center justify-center text-xl">📄</div>
                 <p class="font-extrabold text-sm">اسحب ملفات PDF هنا أو اضغط للاختيار</p>
-                <p class="text-[11px] muted">يدعم حتى 10 ملفات في المرة الواحدة (محاضرات أو مراجعة)</p>
+                <p class="text-[11px] muted">يدعم حتى 10 ملفات في المرة الواحدة (بحد 3 ميجا لكل ملف — بيتلخصوا واحد ورا التاني تلقائيًا)</p>
                 <input id="pdf-input" type="file" accept=".pdf" multiple class="hidden" />
               </div>
               <div id="files-list" class="space-y-2"></div>
@@ -553,15 +553,15 @@
     }
 
     const SAVED_KEY = 'modx_saved_courses_v1';
-    const MAX_PDF_BYTES = 4 * 1024 * 1024; // 4 MB safety guard per PDF
+    const MAX_PDF_BYTES = 3 * 1024 * 1024; // 3 MB per PDF (safe under Vercel 4.5 MB limit)
     let genCooldownUntil = 0;
 
     function addValidPdfs(files) {
       let added = 0;
       for (const f of files) {
         if (!/\.pdf$/i.test(f.name)) { toast(`الملف "${f.name}" مش PDF`); continue; }
-        if (f.size > MAX_PDF_BYTES) { toast(`"${f.name}" أكبر من 4 ميجا — قسّمه أو صغّر حجمه`); continue; }
-        if (uploadedFiles.length >= 6) { toast('الحد الأقصى 10 ملفات في المرة الواحدة'); break; }
+        if (f.size > MAX_PDF_BYTES) { toast(`"${f.name}" أكبر من 3 ميجا — قسّمه أو صغّر حجمه`); continue; }
+        if (uploadedFiles.length >= 10) { toast('الحد الأقصى 10 ملفات في المرة الواحدة'); break; }
         uploadedFiles.push(f);
         added++;
       }
@@ -759,6 +759,48 @@
       }
     }
 
+    function mapServerError(status, serverMsg) {
+      if (serverMsg && /[\u0600-\u06FF]/.test(serverMsg)) return serverMsg;
+      if (status === 429) return 'الموقع عليه ضغط لحظي — استنى 10 ثواني وجرّب تاني.';
+      if (status === 413) return 'حجم الملف أكبر من المسموح على السيرفر (الحد 3 ميجا لكل PDF).';
+      if (status === 503 || status === 504) return 'السيرفر مشغول لحظيًا — جرّب تاني بعد ثواني.';
+      return 'حصل خطأ في الاتصال بالسيرفر — اتأكد من الإنترنت وجرّب تاني.';
+    }
+
+    async function fetchJsonWithRetry(url, payload, onRetry, maxRetries = 2) {
+      let lastErr = null;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          let data = null;
+          try { data = await res.json(); } catch (e) {}
+          if (res.ok && data) return { ok: true, data };
+          const status = res.status;
+          const msg = mapServerError(status, data && data.error);
+          if ((status === 429 || status === 503) && attempt < maxRetries) {
+            const waitSec = 6 + attempt * 6;
+            if (onRetry) onRetry(waitSec, attempt + 1);
+            await new Promise(r => setTimeout(r, waitSec * 1000));
+            continue;
+          }
+          return { ok: false, status, error: msg };
+        } catch (err) {
+          lastErr = err;
+          if (attempt < maxRetries) {
+            const waitSec = 4;
+            if (onRetry) onRetry(waitSec, attempt + 1);
+            await new Promise(r => setTimeout(r, waitSec * 1000));
+            continue;
+          }
+        }
+      }
+      return { ok: false, status: 0, error: lastErr ? 'تعذّر الاتصال بالسيرفر — اتأكد من الإنترنت وجرّب تاني.' : 'جرّب تاني بعد لحظة.' };
+    }
+
     async function handleGenerate() {
       const p = getProfile();
       const courseTitle = document.getElementById('course-name').value.trim();
@@ -772,43 +814,107 @@
         toast('اكتب اسم المادة أو الموضوعات اللي عايز نبحث عنها');
         return;
       }
-
       if (Date.now() < genCooldownUntil) {
         const left = Math.ceil((genCooldownUntil - Date.now()) / 1000);
         toast(`استنى ${left} ثانية قبل الطلب الجاي لحماية سرعة الموقع`);
         return;
       }
+
       const btn = document.getElementById('generate-btn');
       btn.disabled = true;
-      btn.textContent = state.mode === 'auto'
-        ? 'جاري البحث في مصادر موثوقة وتلخيص المواد...'
-        : 'جاري قراءة ملفات الـ PDF وتجهيز المراجعة...';
 
       try {
-        const pdfs = state.mode === 'pdf'
-          ? await Promise.all(uploadedFiles.slice(0, 10).map(async f => ({ name: f.name, base64: await fileToBase64(f) })))
-          : [];
-        const res = await fetch('/api/generate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            ...p,
-            courseTitle: courseTitle || subjectsList,
-            subjectsList: subjectsList || courseTitle,
-            style: state.style,
-            mode: state.mode,
-            pdfs
-          })
-        });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
-        saveCourseToHistory(data);
-        genCooldownUntil = Date.now() + 15000;
-        renderCourse(data);
-        switchView('preview');
-        toast('تم تجهيز مراجعتك وحفظها على جهازك! ✨');
+        if (state.mode === 'pdf' && uploadedFiles.length > 0) {
+          const filesToProcess = uploadedFiles.slice(0, 10);
+          const merged = {
+            courseTitle: courseTitle || filesToProcess[0].name.replace(/\.pdf$/i, ''),
+            studentName: p.studentName,
+            lectures: [],
+            flashcards: [],
+            sources: []
+          };
+          let okCount = 0;
+          let failedCount = 0;
+          let lastErrorMsg = '';
+
+          for (let i = 0; i < filesToProcess.length; i++) {
+            const f = filesToProcess[i];
+            btn.textContent = `جاري تلخيص ملف ${i + 1} من ${filesToProcess.length} (${f.name})...`;
+            try {
+              const b64 = await fileToBase64(f);
+              const out = await fetchJsonWithRetry(
+                '/api/generate',
+                {
+                  ...p,
+                  courseTitle: courseTitle || f.name.replace(/\.pdf$/i, ''),
+                  subjectsList: f.name.replace(/\.pdf$/i, ''),
+                  style: state.style,
+                  mode: 'pdf',
+                  pdfs: [{ name: f.name, base64: b64 }]
+                },
+                (waitSec) => {
+                  btn.textContent = `ضغط لحظي — إعادة محاولة ملف ${i + 1} بعد ${waitSec} ثانية...`;
+                }
+              );
+              if (!out.ok) {
+                failedCount++;
+                lastErrorMsg = out.error || lastErrorMsg;
+                continue;
+              }
+              const part = out.data;
+              okCount++;
+              if (Array.isArray(part.lectures)) merged.lectures.push(...part.lectures);
+              if (Array.isArray(part.flashcards)) merged.flashcards.push(...part.flashcards);
+              if (Array.isArray(part.sources)) merged.sources.push(...part.sources);
+            } catch (e) {
+              failedCount++;
+            }
+            if (i < filesToProcess.length - 1) {
+              await new Promise(r => setTimeout(r, 1500));
+            }
+          }
+
+          if (!okCount || !merged.lectures.length) {
+            throw new Error(lastErrorMsg || 'لم ينجح تلخيص الملفات — جرّب تاني بعد لحظة.');
+          }
+          // Renumber lectures sequentially
+          merged.lectures = merged.lectures.map((lec, idx) => ({ ...lec, num: idx + 1 }));
+          merged.flashcards = merged.flashcards.slice(0, 24);
+          saveCourseToHistory(merged);
+          genCooldownUntil = Date.now() + 10000;
+          renderCourse(merged);
+          switchView('preview');
+          toast(
+            failedCount
+              ? `تم دمج ${okCount} من ${filesToProcess.length} ملف (تعذّر ${failedCount} بسبب ضغط لحظي)`
+              : `تم تلخيص ودمج ${okCount} من ${filesToProcess.length} ملف بنجاح! ✨`
+          );
+        } else {
+          btn.textContent = 'جاري تجهيز المراجعة الشاملة...';
+          const out = await fetchJsonWithRetry(
+            '/api/generate',
+            {
+              ...p,
+              courseTitle: courseTitle || subjectsList,
+              subjectsList: subjectsList || courseTitle,
+              style: state.style,
+              mode: 'auto',
+              pdfs: []
+            },
+            (waitSec) => {
+              btn.textContent = `ضغط لحظي — إعادة المحاولة بعد ${waitSec} ثانية...`;
+            }
+          );
+          if (!out.ok) throw new Error(out.error || 'حصل خطأ في تجهيز المراجعة');
+          const data = out.data;
+          saveCourseToHistory(data);
+          genCooldownUntil = Date.now() + 10000;
+          renderCourse(data);
+          switchView('preview');
+          toast('تم تجهيز مراجعتك وحفظها على جهازك! ✨');
+        }
       } catch (err) {
-        toast('حصل خطأ في الاتصال بالسيرفر — اتأكد من الإنترنت وجرّب تاني');
+        toast(err && err.message ? err.message : 'حصل خطأ في الاتصال بالسيرفر — اتأكد من الإنترنت وجرّب تاني');
       } finally {
         btn.disabled = false;
         btn.textContent = '✨ جهّزلي المراجعة الشاملة دلوقتي';
@@ -827,18 +933,23 @@
       log.scrollTop = log.scrollHeight;
 
       try {
-        const res = await fetch('/api/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
+        const out = await fetchJsonWithRetry(
+          '/api/chat',
+          {
             message: msg,
             profile: getProfile(),
             courseTitle: document.getElementById('course-name').value.trim() || (currentCourse?.courseTitle || '')
-          })
-        });
-        const data = await res.json();
+          },
+          null,
+          1
+        );
         const el = document.getElementById(loadId);
-        if (el) el.outerHTML = `<div class="lux-card rounded-2xl p-3 whitespace-pre-line"><strong class="accent-text block mb-0.5">الدكتورة</strong>${esc(data.reply || data.error || 'جرّب تاني')}</div>`;
+        if (!out.ok) {
+          if (el) el.outerHTML = `<div class="lux-card rounded-2xl p-3 text-rose-600 text-xs font-bold">${esc(out.error || 'تعذّر الاتصال دلوقتي — جرّب بعد لحظة.')}</div>`;
+        } else {
+          const data = out.data;
+          if (el) el.outerHTML = `<div class="lux-card rounded-2xl p-3 whitespace-pre-line"><strong class="accent-text block mb-0.5">الدكتورة</strong>${esc(data.reply || data.error || 'جرّب تاني')}</div>`;
+        }
       } catch (err) {
         const el = document.getElementById(loadId);
         if (el) el.outerHTML = `<div class="lux-card rounded-2xl p-3 text-rose-600 text-xs font-bold">تعذّر الاتصال دلوقتي — جرّب بعد لحظة.</div>`;

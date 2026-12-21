@@ -1,6 +1,6 @@
 {
   "name": "modx-study-platform",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
-  "description": "MoDx official interactive student study platform — PDF + Auto-Research + AI Assistant."
+  "description": "MoDx official interactive student study platform — 10-PDF sequential batching + retry + multi-key support."
 }
