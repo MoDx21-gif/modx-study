@@ -68,36 +68,65 @@ function normalizeReview(obj, fallbackFile) {
   return { lectures, flashcards, quiz, sources };
 }
 
-async function fetchWiki(query, lang) {
+async function fetchMultiSources(query, lang) {
   const q = String(query || '').trim();
   if (!q) return { text: '', sources: [] };
   const results = [];
+  const seenUrls = new Set();
+  const pushSrc = (title, url, extract) => {
+    if (!title || (url && seenUrls.has(url))) return;
+    if (url) seenUrls.add(url);
+    results.push({ title, url: url || '', extract: extract ? String(extract).slice(0, 750) : '' });
+  };
+
   const langs = lang === 'ar' ? ['ar', 'en'] : ['en', 'ar'];
-  await Promise.all(langs.map(async (lg) => {
-    try {
-      const sRes = await fetch(`https://${lg}.wikipedia.org/w/rest.php/v1/search/page?limit=2&q=${encodeURIComponent(q)}`, {
-        headers: { 'User-Agent': 'MoDxSmartStudy/1.0' }
-      });
-      if (!sRes.ok) return;
-      const found = await sRes.json();
-      for (const page of (found.pages || []).slice(0, 2)) {
-        const sumRes = await fetch(`https://${lg}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(page.key)}`, {
-          headers: { 'User-Agent': 'MoDxSmartStudy/1.0' }
+  await Promise.all([
+    // Wikipedia AR & EN — pull multiple related articles to cover book chapters
+    ...langs.map(async (lg) => {
+      try {
+        const sRes = await fetch(`https://${lg}.wikipedia.org/w/rest.php/v1/search/page?limit=4&q=${encodeURIComponent(q)}`, {
+          headers: { 'User-Agent': 'MoDxSmartStudy/2.0' }
         });
-        if (!sumRes.ok) continue;
-        const sum = await sumRes.json();
-        if (!sum.extract || sum.type === 'disambiguation') continue;
-        results.push({
-          title: `${lg === 'ar' ? 'ويكيبيديا العربية: ' : 'English Wikipedia: '}${sum.title}`,
-          url: `https://${lg}.wikipedia.org/wiki/${encodeURIComponent(page.key)}`,
-          extract: String(sum.extract).slice(0, 800)
+        if (!sRes.ok) return;
+        const found = await sRes.json();
+        for (const page of (found.pages || []).slice(0, 3)) {
+          try {
+            const sumRes = await fetch(`https://${lg}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(page.key)}`, {
+              headers: { 'User-Agent': 'MoDxSmartStudy/2.0' }
+            });
+            if (!sumRes.ok) continue;
+            const sum = await sumRes.json();
+            if (!sum.extract || sum.type === 'disambiguation') continue;
+            pushSrc(
+              `${lg === 'ar' ? 'ويكيبيديا العربية: ' : 'English Wikipedia: '}${sum.title}`,
+              `https://${lg}.wikipedia.org/wiki/${encodeURIComponent(page.key)}`,
+              sum.extract
+            );
+          } catch (e) {}
+        }
+      } catch (e) {}
+    }),
+    // OpenLibrary Books API — real textbooks & references (free, no key)
+    (async () => {
+      try {
+        const bRes = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=3`, {
+          headers: { 'User-Agent': 'MoDxSmartStudy/2.0' }
         });
-      }
-    } catch (e) {}
-  }));
+        if (!bRes.ok) return;
+        const bData = await bRes.json();
+        for (const doc of (bData.docs || []).slice(0, 3)) {
+          const author = Array.isArray(doc.author_name) ? doc.author_name[0] : '';
+          const title = doc.title ? `${doc.title}${author ? ' — ' + author : ''}` : '';
+          const url = doc.key ? `https://openlibrary.org${doc.key}` : '';
+          if (title) pushSrc(`مرجع كتاب: ${title}`, url, `Reference textbook: ${title}`);
+        }
+      } catch (e) {}
+    })()
+  ]);
+
   return {
-    text: results.map(r => `- ${r.title}: ${r.extract}`).join('\n'),
-    sources: results.map(r => ({ title: r.title, url: r.url }))
+    text: results.filter(r => r.extract).map(r => `- ${r.title}: ${r.extract}`).join('\n'),
+    sources: results.map(r => ({ title: r.title, url: r.url })).slice(0, 8)
   };
 }
 
@@ -161,6 +190,14 @@ module.exports = async function handler(req, res) {
     const profile = body.profile || {};
     const files = Array.isArray(body.files) ? body.files : [];
     const query = String(body.query || '').trim();
+    const quizCount = Math.min(30, Math.max(4, Number(body.quizCount) || 10));
+    const difficulty = ['easy', 'medium', 'hard', 'genius'].includes(body.difficulty) ? body.difficulty : 'medium';
+    const diffGuide = {
+      easy: 'EASY level: direct, foundational recall and basic definitions.',
+      medium: 'MEDIUM level: understanding, comparisons, and straightforward applications.',
+      hard: 'HARD level: analytical, multi-concept reasoning, real exam traps, and closely related distractors.',
+      genius: 'GENIUS / TOP-STUDENT (مستوى الدحيح) level: genuinely difficult, tricky, scenario-based and deep conceptual deduction questions. Avoid obvious answers; make every MCQ option plausible and test subtle edge cases, distinctions, and problem-solving!'
+    }[difficulty];
 
     const styleDesc = profile.style === 'formal'
       ? (lang === 'ar' ? 'Modern Standard Arabic (academic)' : 'academic English')
@@ -207,11 +244,25 @@ module.exports = async function handler(req, res) {
     let hasBinaryPdf = false;
 
     if (mode === 'pdf' && files.length) {
-      promptText = `You are an expert tutor on MoDx Smart Study Platform.
+      promptText = `You are an expert tutor and textbook author on MoDx Smart Study Platform.
 Student profile: ${profileLine || 'student'}.
 Write in: ${styleDesc}. Output language: ${lang === 'ar' ? 'Arabic' : 'English'}.
-Address the student naturally matching their name and gender.
-Summarize ALL attached study files clearly and accurately, focusing on the most important exam concepts, definitions, formulas, and exam traps. Create EXACTLY one lecture per file IN THE EXACT SAME ORDER as the attached files (Lecture 1 = File 1, Lecture 2 = File 2, etc.). Keep the original filename verbatim in the "file" field. Do NOT include URLs in text.
+Subject / Book / Topic: "${query}".
+${wiki.text ? `Additional reference excerpts (may be high-level):\n${wiki.text}\n` : ''}
+
+CRITICAL QUALITY RULES:
+- Do NOT return a single shallow overview lecture! Even if the reference excerpts are brief or general, use your comprehensive academic knowledge of "${query}" tailored specifically to the student's exact curriculum, stage, grade, and term (${profile.curriculum || 'Arab/General'} · ${profile.stage || ''} · ${profile.grade || ''} · ${profile.term || ''}).
+- Return a MINIMUM of 4 and up to 6 RICH, DETAILED lectures structured like a real textbook divided into Chapters & Lessons (e.g., "الوحدة/الفصل الأول: ... — الدرس 1"، "الفصل الأول: ... — الدرس 2"، "الفصل الثاني: ..." in Arabic; or "Chapter 1: ... — Lesson 1" in English).
+- For broad school subjects like Social Studies (الدراسات الاجتماعية), Science (العلوم), Math, History, Geography, etc., cover the actual major units of that subject (e.g., Geography units, History units, Civics/National topics for the student's grade).
+- EVERY single lecture MUST contain:
+  * "summary": rich 4–6 sentence clear explanation with real concrete examples, dates, facts, or steps (not vague advice!).
+  * "concepts": 4 to 6 concrete detailed bullet points.
+  * "definitions": 3 to 5 accurate term-meaning pairs.
+  * "formulas": 2 to 4 key rules, laws, dates, or quick-recall facts.
+  * "traps": 2 to 3 common exam mistakes/traps.
+- Generate EXACTLY ${quizCount} quiz questions (mix of True/False and 4-option MCQs) strictly matching this difficulty: ${diffGuide}
+- Include 10 to 14 sharp flashcards covering all lectures.
+- Do NOT include raw URLs inside text; cite source names only.
 ${schema}`;
       parts.push({ text: promptText });
       for (const f of files.slice(0, 10)) {
@@ -224,7 +275,7 @@ ${schema}`;
         }
       }
     } else {
-      wiki = await fetchWiki(query, lang);
+      wiki = await fetchMultiSources(profile.grade && query.split(/\s+/).length <= 2 ? `${query} ${profile.grade}` : query, lang);
       promptText = `You are an expert tutor on MoDx Smart Study Platform.
 Student profile: ${profileLine || 'student'}.
 Write in: ${styleDesc}. Output language: ${lang === 'ar' ? 'Arabic' : 'English'}.
@@ -239,7 +290,7 @@ ${schema}`;
       contents: [{ role: 'user', parts }],
       generationConfig: {
         temperature: 0.25,
-        maxOutputTokens: 3200,
+        maxOutputTokens: 7000,
         responseMimeType: 'application/json'
       }
     };
