@@ -18,7 +18,7 @@ module.exports = async function handler(req, res) {
     const message = (body.message || '').toString().trim();
     const profile = body.profile || {};
     const courseTitle = (body.courseTitle || 'المادة').toString().trim();
-    const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+    const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 
     const ctx = [
       profile.studentName ? `اسم الطالب: ${profile.studentName}` : '',
