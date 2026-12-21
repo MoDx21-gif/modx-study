@@ -205,6 +205,25 @@ html[dir="ltr"] .book-page{border-radius:24px 16px 16px 24px;box-shadow:inset 12
         <ul class="files" id="fileList"></ul>
         <label class="f"><span data-t="lesson"></span><input type="text" id="query" maxlength="150" data-tp="lessonPh"></label>
         <p class="muted" data-t="privacy"></p>
+        <div class="grid">
+          <label class="f"><span data-t="quizCountLbl"></span>
+            <select id="quizCount">
+              <option value="5">5</option>
+              <option value="10" selected>10</option>
+              <option value="15">15</option>
+              <option value="20">20</option>
+              <option value="30">30</option>
+            </select>
+          </label>
+          <label class="f"><span data-t="diffLbl"></span>
+            <select id="quizDiff">
+              <option value="easy" data-t="diffEasy"></option>
+              <option value="medium" selected data-t="diffMed"></option>
+              <option value="hard" data-t="diffHard"></option>
+              <option value="genius" data-t="diffGenius"></option>
+            </select>
+          </label>
+        </div>
         <button class="btn primary" type="button" id="goBtn" data-t="generate"></button>
         <div id="progress" hidden aria-live="polite">
           <div class="bar busy"><i id="progressFill"></i></div>
@@ -254,7 +273,7 @@ html[dir="ltr"] .book-page{border-radius:24px 16px 16px 24px;box-shadow:inset 12
     </section>
 
     <section class="view stack" id="view-quiz">
-      <div class="glass row"><span class="grow" id="score"></span><button class="btn" type="button" id="quizReset" data-t="retry"></button></div>
+      <div class="glass row"><span class="grow" id="score"></span><button class="btn" type="button" id="wrongBtn" hidden></button><button class="btn" type="button" id="quizReset" data-t="retry"></button></div>
       <div class="cards" id="quizList"></div>
     </section>
 
@@ -329,14 +348,14 @@ ar: {
   curriculum: 'الدولة / المنهج', stage: 'المرحلة', duration: 'نظام الدراسة', grade: 'الصف / السنة', track: 'المسار / التخصص', term: 'الفصل الدراسي',
   major: 'التخصص الجامعي', course: 'موضوع أو اسم الدورة', coursePh: 'مثال: أساسيات البرمجة', style: 'أسلوب الشرح', choose: 'اختر',
   material: 'المادة', dropTitle: 'اضغط أو اسحب ملفات PDF هنا', dropHint: 'حتى 10 ملفات، كل ملف 3 ميجابايت كحد أقصى',
-  lesson: 'أو اكتب اسم المادة / الدرس (بدون ملفات)', lessonPh: 'مثال: البناء الضوئي', privacy: 'تُرسل ملفاتك وبياناتك إلى خدمة ذكاء اصطناعي لإعداد المراجعة، فلا ترفع معلومات حساسة.',
+  lesson: 'أو اكتب اسم المادة / الكتاب كامل (بدون ملفات)', lessonPh: 'مثال: قواعد البيانات، فيزياء ثالث ثانوي، كيمياء...', quizCountLbl: 'عدد أسئلة الاختبار', diffLbl: 'مستوى الصعوبة', diffEasy: 'سهل', diffMed: 'متوسط', diffHard: 'صعب', diffGenius: '🔥 مستوى الدحيح', privacy: 'تُرسل ملفاتك وبياناتك إلى خدمة ذكاء اصطناعي لإعداد المراجعة، فلا ترفع معلومات حساسة.',
   generate: 'أنشئ المراجعة', voice: 'الصوت', voiceMale: 'صوت رجالي', voiceFemale: 'صوت نسائي', speed: 'السرعة', welcome: '🔊 رسالة الترحيب',
   listen: '🔊 استمع', stop: '⏹ إيقاف', search: 'ابحث في المحاضرات والبطاقات', export: 'تصدير / طباعة', prevLesson: '⬅ الدرس السابق', nextLesson: 'الدرس التالي ➡', takeLessonExam: '📝 امتحان على الدرس {x}', finishCourse: '🎉 أنهيت جميع الدروس!' , studyingOn: '📖 بذاكر دلوقتي ({t})', studyingOff: '🚀 يلا نذاكر دلوقتي', pageOf: 'الدرس {x} من {y}', done: 'تم', markDone: 'علّم كمكتمل',
   progressDone: '{x} / {y} محاضرات مكتملة', showLinks: 'عرض روابط المصادر', hideLinks: 'إخفاء روابط المصادر', sources: 'المصادر',
   concepts: 'المفاهيم الأساسية', definitions: 'التعريفات', formulas: 'القوانين والصيغ', traps: 'فخاخ الامتحان', summary: 'الملخص',
   assistant: 'المساعد الدراسي', qPlan: 'خطة مذاكرة', qSimplify: 'بسّط الأجزاء الصعبة', qQuestions: 'أسئلة متوقعة', qLast: 'ملخص ليلة الامتحان',
   chatPh: 'اكتب سؤالك', send: 'إرسال', mic: 'الإدخال الصوتي', typing: 'جارٍ الكتابة…', chatHello: 'اسألني عن أي جزء في مادتك، أو استخدم الأزرار السريعة.',
-  retry: 'إعادة الاختبار', score: 'النتيجة: {x} من {y} (أجبت {z})', tf: 'صح أم خطأ', mcq: 'اختيار من متعدد', t: 'صح', f: 'خطأ',
+  retry: 'إعادة الاختبار', reviewWrong: '🔁 راجع غلطاتي ({x})', showAllQ: 'عرض كل الأسئلة', noWrong: 'ممتاز! مفيش أي غلطات تراجعها 🎉', score: 'النتيجة: {x} من {y} (أجبت {z})', tf: 'صح أم خطأ', mcq: 'اختيار من متعدد', t: 'صح', f: 'خطأ',
   flipHint: 'اضغط على البطاقة لقلبها.', question: 'سؤال', answer: 'الإجابة',
   recent: 'المراجعات الأخيرة', open: 'فتح', del: 'حذف', noHistory: 'لا توجد مراجعات محفوظة بعد.', empty: 'لا يوجد محتوى بعد. أنشئ مراجعة من صفحة البداية.', noMatch: 'لا توجد نتائج مطابقة.',
   focus: 'وقت التركيز (25 دقيقة)', brk: 'استراحة (5 دقائق)', start: 'ابدأ', pause: 'إيقاف مؤقت', reset: 'إعادة', skip: 'التالي',
@@ -363,14 +382,14 @@ en: {
   curriculum: 'Country / curriculum', stage: 'Stage', duration: 'Programme length', grade: 'Grade / year', track: 'Track / specialization', term: 'Term',
   major: 'University major', course: 'Topic or course name', coursePh: 'e.g. Programming basics', style: 'Explanation style', choose: 'Choose',
   material: 'Material', dropTitle: 'Tap or drop PDF files here', dropHint: 'Up to 10 files, 3 MB each',
-  lesson: 'Or type a subject / lesson name (no files)', lessonPh: 'e.g. Photosynthesis', privacy: 'Your files and profile are sent to an AI service to build the review, so do not upload sensitive information.',
+  lesson: 'Or type a full subject / book name (no files)', lessonPh: 'e.g. Database Systems, High School Physics...', quizCountLbl: 'Quiz questions', diffLbl: 'Difficulty level', diffEasy: 'Easy', diffMed: 'Medium', diffHard: 'Hard', diffGenius: '🔥 Genius Level', privacy: 'Your files and profile are sent to an AI service to build the review, so do not upload sensitive information.',
   generate: 'Create review', voice: 'Voice', voiceMale: 'Male voice', voiceFemale: 'Female voice', speed: 'Speed', welcome: '🔊 Play Welcome',
   listen: '🔊 Listen', stop: '⏹ Stop', search: 'Search lectures and flashcards', export: 'Export / print', prevLesson: '⬅ Previous Lesson', nextLesson: 'Next Lesson ➡', takeLessonExam: '📝 Quiz on Lesson {x}', finishCourse: '🎉 You finished all lessons!', studyingOn: '📖 Studying ({t})', studyingOff: '🚀 Let’s Study Now', pageOf: 'Lesson {x} of {y}', done: 'Done', markDone: 'Mark as done',
   progressDone: '{x} / {y} lectures done', showLinks: 'Show source links', hideLinks: 'Hide source links', sources: 'Sources',
   concepts: 'Core concepts', definitions: 'Definitions', formulas: 'Formulas and rules', traps: 'Exam traps', summary: 'Summary',
   assistant: 'Study assistant', qPlan: 'Study Plan', qSimplify: 'Simplify Hard Parts', qQuestions: 'Expected Exam Questions', qLast: 'Last-Night Summary',
   chatPh: 'Type your question', send: 'Send', mic: 'Voice input', typing: 'Typing…', chatHello: 'Ask me about any part of your material, or use a quick button.',
-  retry: 'Restart quiz', score: 'Score: {x} of {y} (answered {z})', tf: 'True or False', mcq: 'Multiple choice', t: 'True', f: 'False',
+  retry: 'Restart quiz', reviewWrong: '🔁 Review mistakes ({x})', showAllQ: 'Show all questions', noWrong: 'Awesome! No mistakes to review 🎉', score: 'Score: {x} of {y} (answered {z})', tf: 'True or False', mcq: 'Multiple choice', t: 'True', f: 'False',
   flipHint: 'Tap a card to flip it.', question: 'Question', answer: 'Answer',
   recent: 'Recent reviews', open: 'Open', del: 'Delete', noHistory: 'No saved reviews yet.', empty: 'Nothing here yet. Create a review on the Start tab.', noMatch: 'No matches.',
   focus: 'Focus time (25 min)', brk: 'Break (5 min)', start: 'Start', pause: 'Pause', reset: 'Reset', skip: 'Skip',
@@ -395,7 +414,7 @@ var lang = safeGet('modx_lang', 'ar') === 'en' ? 'en' : 'ar';
 var profile = safeGet('modx_profile', null) || {};
 var voice = safeGet('modx_voice', null) || { gender: 'male', manual: false, rate: 1 };
 var review = safeGet('modx_current', null);
-var files = [], chat = [], busy = false, chatBusy = false, linksOpen = false, quizAnswers = {}, lessonQuizOpen = {}, lessonQuizAns = {}, currentPage = 0, tab = 'setup', backendDown = false, toastTimer;
+var files = [], chat = [], busy = false, chatBusy = false, linksOpen = false, quizAnswers = {}, wrongOnly = false, wrongList = [], lessonQuizOpen = {}, lessonQuizAns = {}, currentPage = 0, tab = 'setup', backendDown = false, toastTimer;
 
 function t(key, vars) {
   var s = T[lang][key] || T.en[key] || key;
@@ -748,7 +767,7 @@ async function generate() {
         var code = stop;
         if (!code) {
           try {
-            var data = await api('/api/generate', { mode: 'pdf', lang: runLang, profile: apiProfile(), files: batch.map(function (f) { return f.data ? { name: f.name, data: f.data } : { name: f.name, text: f.text }; }) });
+            var data = await api('/api/generate', { mode: 'pdf', lang: runLang, profile: apiProfile(), quizCount: Number($('quizCount').value) || 10, difficulty: $('quizDiff').value || 'medium', files: batch.map(function (f) { return f.data ? { name: f.name, data: f.data } : { name: f.name, text: f.text }; }) });
             merge(result, data);
             continue;
           } catch (e) {
@@ -773,7 +792,7 @@ async function generate() {
       progress(t('searching'), 0.5);
       result.title = query;
       try {
-        var out = await api('/api/generate', { mode: 'search', query: query, lang: runLang, profile: apiProfile() });
+        var out = await api('/api/generate', { mode: 'search', query: query, lang: runLang, profile: apiProfile(), quizCount: Number($('quizCount').value) || 10, difficulty: $('quizDiff').value || 'medium' });
         merge(result, out);
         result.grounded = out.grounded !== false;
       } catch (e) {
@@ -792,7 +811,7 @@ async function generate() {
       if (files.length) result.lectures.sort(function (a, b) { return naturalCompare(a.file || a.title, b.file || b.title); });
       review = result;
       chat = [];
-      quizAnswers = {}; lessonQuizOpen = {}; lessonQuizAns = {}; currentPage = 0;
+      quizAnswers = {}; wrongOnly = false; wrongList = []; lessonQuizOpen = {}; lessonQuizAns = {}; currentPage = 0;
       linksOpen = false;
       saveReview();
       renderReview();
@@ -996,13 +1015,48 @@ function renderQuiz() {
   var q = (review && review.quiz) || [];
   $('view-quiz').firstElementChild.hidden = !q.length;
   if (!q.length) { $('quizList').innerHTML = emptyBox('empty'); return; }
+
+  // Compute current wrong indices across full quiz
+  var currentWrong = [];
   var answered = 0, right = 0;
-  $('quizList').innerHTML = q.map(function (item, i) {
+  q.forEach(function (item, i) {
+    var correct = item.type === 'tf' ? (item.answer ? 0 : 1) : item.answer;
+    var picked = quizAnswers[i];
+    if (picked !== undefined) {
+      answered++;
+      if (picked === correct) right++;
+      else currentWrong.push(i);
+    }
+  });
+
+  var wBtn = $('wrongBtn');
+  if (wBtn) {
+    if (wrongOnly) {
+      wBtn.hidden = false;
+      wBtn.textContent = t('showAllQ');
+      wBtn.classList.add('primary');
+    } else if (currentWrong.length) {
+      wBtn.hidden = false;
+      wBtn.textContent = t('reviewWrong', { x: currentWrong.length });
+      wBtn.classList.remove('primary');
+    } else {
+      wBtn.hidden = true;
+    }
+  }
+
+  var indices = wrongOnly ? wrongList : q.map(function (_, idx) { return idx; });
+  if (wrongOnly && !indices.length) {
+    $('quizList').innerHTML = '<div class="glass empty">' + esc(t('noWrong')) + '</div>';
+    $('score').textContent = t('score', { x: right, y: q.length, z: answered });
+    return;
+  }
+
+  $('quizList').innerHTML = indices.map(function (i) {
+    var item = q[i];
     var options = item.type === 'tf' ? [T[review.lang].t, T[review.lang].f] : item.options;
     var correct = item.type === 'tf' ? (item.answer ? 0 : 1) : item.answer;
     var picked = quizAnswers[i];
     var has = picked !== undefined;
-    if (has) { answered++; if (picked === correct) right++; }
     return '<article class="glass q" dir="' + (review.lang === 'ar' ? 'rtl' : 'ltr') + '"><p class="muted">' + (i + 1) + ' · ' + esc(t(item.type === 'tf' ? 'tf' : 'mcq')) + '</p><h3>' + esc(item.q) + '</h3>' +
       options.map(function (o_, j) {
         var cls = has ? (j === correct ? ' right' : j === picked ? ' wrong' : '') : '';
@@ -1244,10 +1298,26 @@ async function browserSpeak(chunks, l, run) {
     });
   }
 }
+var SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+function unlockTabletAudio() {
+  try {
+    if (!audio) { audio = new Audio(); audio.playsInline = true; audio.setAttribute('playsinline', ''); }
+    // Unlock audio element synchronously inside the tap gesture so tablets allow playback after fetch()!
+    if (audio.paused && !audio.src) {
+      audio.src = SILENT_WAV;
+      var up = audio.play();
+      if (up && up.catch) up.catch(function () {});
+    }
+  } catch (e) {}
+  try {
+    if (window.speechSynthesis) { window.speechSynthesis.resume(); }
+  } catch (e) {}
+}
 async function speak(text, button, l) {
   var same = speaking === button;
   stopSpeech();
   if (same) return;
+  unlockTabletAudio();
   var run = speakRun;
   speaking = button;
   button.dataset.label = button.textContent;
@@ -1516,7 +1586,23 @@ $('fileInput').addEventListener('change', function () { addFiles(this.files); th
 $('drop').addEventListener('drop', function (e) { if (e.dataTransfer) addFiles(e.dataTransfer.files); });
 all('.search').forEach(function (s) { s.addEventListener('input', function () { filterItems(this.value); }); });
 $('exportBtn').addEventListener('click', exportReview);
-$('quizReset').addEventListener('click', function () { quizAnswers = {}; renderQuiz(); });
+$('quizReset').addEventListener('click', function () { quizAnswers = {}; wrongOnly = false; wrongList = []; renderQuiz(); });
+$('wrongBtn').addEventListener('click', function () {
+  if (wrongOnly) {
+    wrongOnly = false;
+  } else {
+    var q = (review && review.quiz) || [];
+    wrongList = [];
+    q.forEach(function (item, i) {
+      var correct = item.type === 'tf' ? (item.answer ? 0 : 1) : item.answer;
+      if (quizAnswers[i] !== undefined && quizAnswers[i] !== correct) wrongList.push(i);
+    });
+    // Clear previous picks on wrong questions so the student can re-attempt them fresh
+    wrongList.forEach(function (i) { delete quizAnswers[i]; });
+    wrongOnly = true;
+  }
+  renderQuiz();
+});
 $('chatForm').addEventListener('submit', function (e) {
   e.preventDefault();
   if (chatBusy) return;
@@ -1555,6 +1641,10 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitFooter)
 if (review && !(review.lectures && review.done && review.flashcards && review.quiz && review.sources)) review = null;
 $('rate').value = voice.rate;
 $('rateVal').textContent = Number(voice.rate).toFixed(2) + 'x';
+if (safeGet('modx_qcount', '')) $('quizCount').value = safeGet('modx_qcount', '10');
+if (safeGet('modx_qdiff', '')) $('quizDiff').value = safeGet('modx_qdiff', 'medium');
+$('quizCount').addEventListener('change', function () { safeSet('modx_qcount', this.value); });
+$('quizDiff').addEventListener('change', function () { safeSet('modx_qdiff', this.value); });
 applyLanguage();
 setTheme(safeGet('modx_theme', 'light'));
 })();
