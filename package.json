@@ -1,0 +1,6 @@
+{
+  "name": "modx-study-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MoDx official interactive PDF study platform powered by Vercel Serverless Functions and Gemini API."
+}

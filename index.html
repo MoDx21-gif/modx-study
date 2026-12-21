@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="emerald">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منصة MoDx للمراجعة الذكية — حوّل ملفات PDF لمحاضرة تفاعلية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Segoe UI', 'Tahoma', 'sans-serif'],
+            mono: ['IBM Plex Mono', 'ui-monospace', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root, html[data-theme="emerald"] {
+      --bg: #f3f6f2;
+      --bg-grad: radial-gradient(circle at 12% 0%, rgba(15,92,77,0.09), transparent 45%), radial-gradient(circle at 88% 10%, rgba(182,139,58,0.08), transparent 42%);
+      --surface: #ffffff; --surface-2: #edf2ec; --surface-3: #e1ebe0;
+      --accent: #0f5c4d; --accent-hover: #0a4539; --accent-soft: #e2f1ec; --accent-border: #b6d9cd;
+      --gold: #a97b2c; --gold-soft: #f9f2e3;
+      --text: #16211d; --text-2: #3b4b44; --muted: #5d6f67; --border: #d5dfd6;
+      --shadow: 0 14px 34px -14px rgba(15,42,34,0.12);
+    }
+    html[data-theme="navy"] {
+      --bg: #f3f5fa;
+      --bg-grad: radial-gradient(circle at 10% 0%, rgba(27,59,111,0.10), transparent 46%), radial-gradient(circle at 90% 8%, rgba(182,139,58,0.09), transparent 42%);
+      --surface: #ffffff; --surface-2: #ebeff6; --surface-3: #dfe6f2;
+      --accent: #1b3b6f; --accent-hover: #132a50; --accent-soft: #e5ecf7; --accent-border: #b8c9e6;
+      --gold: #b0832b; --gold-soft: #faf3e4;
+      --text: #131d2e; --text-2: #33415a; --muted: #5a6a85; --border: #d3dbe8;
+      --shadow: 0 14px 34px -14px rgba(19,36,70,0.12);
+    }
+    html[data-theme="amber"] {
+      --bg: #f8f3ea;
+      --bg-grad: radial-gradient(circle at 14% 0%, rgba(122,78,45,0.10), transparent 46%), radial-gradient(circle at 86% 12%, rgba(180,125,58,0.08), transparent 42%);
+      --surface: #fffdf8; --surface-2: #f1e9db; --surface-3: #e7dcc8;
+      --accent: #7a4e2d; --accent-hover: #5b3920; --accent-soft: #f3e6d8; --accent-border: #d8bca0;
+      --gold: #a66f24; --gold-soft: #fbf1df;
+      --text: #221912; --text-2: #4b3b2f; --muted: #6f5e50; --border: #dfd2be;
+      --shadow: 0 14px 34px -14px rgba(68,42,20,0.11);
+    }
+    html[data-theme="plum"] {
+      --bg: #f6f3f8;
+      --bg-grad: radial-gradient(circle at 15% 0%, rgba(82,43,91,0.10), transparent 45%), radial-gradient(circle at 88% 12%, rgba(162,108,122,0.08), transparent 42%);
+      --surface: #ffffff; --surface-2: #eee8f2; --surface-3: #e4dbe9;
+      --accent: #522b5b; --accent-hover: #3b1e42; --accent-soft: #efe6f2; --accent-border: #cfbad5;
+      --gold: #9a6b48; --gold-soft: #f7efe8;
+      --text: #1f1723; --text-2: #42354a; --muted: #675870; --border: #dcd2e2;
+      --shadow: 0 14px 34px -14px rgba(55,28,62,0.12);
+    }
+    html[data-theme="obsidian"] {
+      --bg: #0e1318;
+      --bg-grad: radial-gradient(circle at 12% 0%, rgba(212,175,106,0.11), transparent 42%), radial-gradient(circle at 88% 12%, rgba(94,181,166,0.10), transparent 42%);
+      --surface: #161d24; --surface-2: #1e2730; --surface-3: #27323d;
+      --accent: #d4af6a; --accent-hover: #e2c284; --accent-soft: rgba(212,175,106,0.14); --accent-border: rgba(212,175,106,0.38);
+      --gold: #5eb5a6; --gold-soft: rgba(94,181,166,0.14);
+      --text: #eef1f4; --text-2: #c9d1d9; --muted: #92a0ad; --border: #2a3540;
+      --shadow: 0 16px 38px -14px rgba(0,0,0,0.55);
+    }
+    html[data-theme="cocoa"] {
+      --bg: #101524;
+      --bg-grad: radial-gradient(circle at 14% 0%, rgba(111,199,186,0.11), transparent 44%), radial-gradient(circle at 88% 8%, rgba(145,164,240,0.10), transparent 42%);
+      --surface: #182035; --surface-2: #202a45; --surface-3: #293657;
+      --accent: #6fc7ba; --accent-hover: #8ad6cb; --accent-soft: rgba(111,199,186,0.14); --accent-border: rgba(111,199,186,0.36);
+      --gold: #e0b86b; --gold-soft: rgba(224,184,107,0.14);
+      --text: #edf1f8; --text-2: #c6d0e3; --muted: #8f9db8; --border: #2c3858;
+      --shadow: 0 16px 38px -14px rgba(0,0,0,0.55);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+      background-color: var(--bg);
+      background-image: var(--bg-grad);
+      background-attachment: fixed;
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+    .lux-card { background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); }
+    .lux-header { background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(14px); border-bottom: 1px solid var(--border); }
+    .accent-bg { background: var(--accent); color: #fff; }
+    html[data-theme="obsidian"] .accent-bg, html[data-theme="cocoa"] .accent-bg { color: #0e1318; font-weight: 800; }
+    .accent-bg:hover { background: var(--accent-hover); }
+    .accent-soft { background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent); }
+    .surface-2 { background: var(--surface-2); border: 1px solid var(--border); }
+    .muted { color: var(--muted); }
+    .accent-text { color: var(--accent); }
+
+    .nav-btn { color: var(--text-2); transition: all 0.2s ease; }
+    .nav-btn:hover { background: var(--surface-3); }
+    .nav-btn.active { background: var(--accent); color: #fff; }
+    html[data-theme="obsidian"] .nav-btn.active, html[data-theme="cocoa"] .nav-btn.active { color: #0e1318; font-weight: 800; }
+
+    .dropzone {
+      border: 2px dashed var(--accent-border);
+      background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface));
+      transition: all 0.2s ease;
+    }
+    .dropzone.dragover { border-color: var(--accent); transform: scale(1.01); background: var(--accent-soft); }
+
+    .corner-badge {
+      position: fixed; bottom: 12px; right: 12px; z-index: 50;
+      font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px;
+      background: color-mix(in srgb, var(--surface) 85%, transparent);
+      border: 1px solid var(--accent-border); color: var(--accent);
+      backdrop-filter: blur(8px); pointer-events: none;
+    }
+    #toast { transition: opacity 0.25s ease, transform 0.25s ease; }
+    #toast.hidden-toast { opacity: 0; transform: translate(-50%, 16px); pointer-events: none; }
+    pre.code-block { direction: ltr; text-align: left; font-family: 'IBM Plex Mono', monospace; }
+  </style>
+</head>
+<body class="antialiased">
+
+  <div class="corner-badge">المصمم MoDx</div>
+
+  <!-- Header -->
+  <header class="lux-header sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl accent-bg flex items-center justify-center font-black text-base shadow-sm">M</div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-black text-sm sm:text-base leading-tight">منصة MoDx للمراجعة</h1>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full accent-soft">النسخة الرسمية</span>
+          </div>
+          <p class="text-[11px] muted">ارفع ملفات PDF لأي مادة — واحصل على مراجعة تفاعلية وصوت وامتحان</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1 p-1 rounded-2xl surface-2 overflow-x-auto">
+        <button data-view="home" class="nav-btn active px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">إنشاء مراجعة</button>
+        <button data-view="preview" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">معاينة المراجعة</button>
+        <button data-view="connect" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">ربط n8n / API</button>
+        <button data-view="deploy" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">رفع الموقع رسميًا</button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button id="random-theme-btn" class="px-3 py-1.5 rounded-xl accent-soft text-xs font-bold cursor-pointer">🎲 ثيم عشوائي</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-7 space-y-6 pb-24">
+
+    <!-- VIEW 1: HOME / UPLOAD BUILDER -->
+    <section id="view-home" class="view-panel space-y-6">
+      <!-- Hero -->
+      <div class="lux-card rounded-3xl p-6 sm:p-9 text-center space-y-4">
+        <span class="inline-block px-3.5 py-1 rounded-full accent-soft text-xs font-extrabold">منصة طلابية مفتوحة · المصمم MoDx</span>
+        <h2 class="text-2xl sm:text-4xl font-black leading-snug max-w-3xl mx-auto">
+          حوّل أي ملفات <span class="accent-text">PDF</span> بتاعة موادك لمراجعة تفاعلية كاملة في دقائق
+        </h2>
+        <p class="text-sm sm:text-base muted max-w-2xl mx-auto leading-relaxed">
+          ارفع محاضراتك، اكتب اسمك، واختار ألوانك المريحة للعين — والمنصة تجهّزلك صفحة مذاكرة متكاملة فيها ملخص لكل محاضرة، شرح صوتي بالمصري، شات مع الدكتورة، وامتحان يحلّل غلطاتك.
+        </p>
+      </div>
+
+      <!-- Builder Form -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Upload & Inputs -->
+        <div class="lg:col-span-7 lux-card rounded-3xl p-5 sm:p-6 space-y-5">
+          <h3 class="font-extrabold text-base sm:text-lg">1. بيانات المراجعة وملفات الـ PDF</h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1">
+              <label class="text-xs font-bold muted">اسم المادة</label>
+              <input id="course-name" type="text" placeholder="مثلاً: قواعد البيانات، محاسبة، برمجة..." value="قواعد البيانات"
+                     class="w-full px-3.5 py-2.5 rounded-xl surface-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[var(--accent)]" />
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs font-bold muted">اسم الطالب (عشان الدكتورة تناديك بيه)</label>
+              <input id="student-name" type="text" placeholder="اكتب اسمك هنا" value="مودكس"
+                     class="w-full px-3.5 py-2.5 rounded-xl surface-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[var(--accent)]" />
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-xs font-bold muted">أسلوب الشرح</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button data-style="eg" class="style-opt px-3 py-2 rounded-xl text-xs font-bold accent-soft cursor-pointer">مصري مبسّط</button>
+              <button data-style="formal" class="style-opt px-3 py-2 rounded-xl text-xs font-bold surface-2 cursor-pointer">عربي فصيح</button>
+              <button data-style="exam" class="style-opt px-3 py-2 rounded-xl text-xs font-bold surface-2 cursor-pointer">تركيز امتحانات</button>
+            </div>
+          </div>
+
+          <!-- Drag & Drop Zone -->
+          <div id="dropzone" class="dropzone rounded-3xl p-7 text-center space-y-3 cursor-pointer">
+            <div class="w-14 h-14 mx-auto rounded-2xl accent-bg flex items-center justify-center text-2xl">📄</div>
+            <div>
+              <p class="font-extrabold text-sm sm:text-base">اسحب ملفات PDF هنا أو اضغط للاختيار</p>
+              <p class="text-xs muted mt-1">تقدر ترفع محاضرة واحدة أو 10 ملفات مرة واحدة (مراجعة + محاضرات)</p>
+            </div>
+            <input id="pdf-input" type="file" accept=".pdf" multiple class="hidden" />
+          </div>
+
+          <!-- Uploaded File List -->
+          <div id="files-list" class="space-y-2"></div>
+
+          <button id="generate-btn" class="w-full py-3.5 rounded-2xl accent-bg font-black text-sm sm:text-base cursor-pointer shadow-lg transition hover:opacity-95">
+            ✨ جهّزلي المراجعة التفاعلية دلوقتي
+          </button>
+          <p id="mode-indicator" class="text-[11px] muted text-center">
+            الوضع الحالي: <strong>معاينة محلية فورية</strong> — لربط الذكاء الاصطناعي الحقيقي بالملفات افتح تبويب <strong>ربط n8n / API</strong>.
+          </p>
+        </div>
+
+        <!-- Features & Theme Picker -->
+        <div class="lg:col-span-5 space-y-5">
+          <div class="lux-card rounded-3xl p-5 sm:p-6 space-y-3">
+            <h3 class="font-extrabold text-base">2. اختار ألوان المنصة</h3>
+            <div id="theme-grid" class="grid grid-cols-2 gap-2"></div>
+          </div>
+
+          <div class="lux-card rounded-3xl p-5 sm:p-6 space-y-3">
+            <h3 class="font-extrabold text-base">اللي هيطلع للطالب في كل مادة</h3>
+            <ul class="space-y-2.5 text-xs sm:text-sm leading-relaxed">
+              <li class="flex items-start gap-2"><span class="accent-text font-black">✓</span><span>ملخص مبسّط لكل محاضرة متقسّم لأفكار واضحة وسهلة الحفظ.</span></li>
+              <li class="flex items-start gap-2"><span class="accent-text font-black">✓</span><span>مشغّل صوتي بتحكم كامل في الدقيقة والثانية والسرعة.</span></li>
+              <li class="flex items-start gap-2"><span class="accent-text font-black">✓</span><span>اختبار قصير بعد كل محاضرة + تحليل الغلط والرجوع للسطر في الشرح.</span></li>
+              <li class="flex items-start gap-2"><span class="accent-text font-black">✓</span><span>نافذة "اسأل الدكتورة" بالكتابة أو الميكروفون بتنادي الطالب باسمه.</span></li>
+              <li class="flex items-start gap-2"><span class="accent-text font-black">✓</span><span>زر تحميل ملف المراجعة HTML كامل على الجهاز للمذاكرة أوفلاين.</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: GENERATED PREVIEW -->
+    <section id="view-preview" class="view-panel hidden space-y-5">
+      <div class="lux-card rounded-3xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full accent-soft">المراجعة الجاهزة</span>
+          <h2 id="pv-title" class="text-xl sm:text-2xl font-black mt-1">مراجعة قواعد البيانات</h2>
+          <p id="pv-subtitle" class="text-xs sm:text-sm muted mt-0.5">مُعدّة خصيصًا لـ مودكس · جاهزة للتجربة والتحميل</p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="pv-speak-btn" class="px-3.5 py-2 rounded-xl accent-soft text-xs font-bold cursor-pointer">👋 اسمع ترحيب باسمك</button>
+          <button id="pv-download-btn" class="px-3.5 py-2 rounded-xl accent-bg text-xs font-bold cursor-pointer">⬇ تحميل المراجعة HTML</button>
+        </div>
+      </div>
+
+      <div id="pv-lectures" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+      <!-- Mini Q&A inside preview -->
+      <div class="lux-card rounded-3xl p-5 sm:p-6 space-y-3">
+        <h3 class="font-extrabold text-base">اسأل الدكتورة (تجربة مباشرة)</h3>
+        <div id="pv-chat-log" class="space-y-2 max-h-56 overflow-y-auto text-xs sm:text-sm"></div>
+        <div class="flex gap-2">
+          <input id="pv-chat-input" type="text" placeholder="اكتب سؤالك هنا..." class="flex-1 px-3.5 py-2.5 rounded-xl surface-2 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--accent)]" />
+          <button id="pv-chat-send" class="px-4 py-2.5 rounded-xl accent-bg text-xs font-extrabold cursor-pointer">إرسال</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: CONNECT n8n / BACKEND API -->
+    <section id="view-connect" class="view-panel hidden space-y-5">
+      <div class="lux-card rounded-3xl p-6 space-y-4">
+        <h2 class="text-xl sm:text-2xl font-black">ربط المنصة بـ n8n Webhook أو Backend خاص بيك</h2>
+        <p class="text-sm muted leading-relaxed">
+          لما تحط رابط الـ Webhook بتاعك (من <strong>n8n</strong> أو سيرفر Node.js / Python)، المنصة هتبعت ملفات الـ PDF الحقيقية مع اسم المادة والطالب وأسلوب الشرح كـ <code>FormData</code> وتستلم المراجعة الجاهزة فورًا.
+        </p>
+
+        <div class="space-y-1.5">
+          <label class="text-xs font-bold">رابط n8n Webhook (اختياري)</label>
+          <input id="webhook-url" type="url" dir="ltr" placeholder="https://your-n8n-instance.com/webhook/modx-study"
+                 class="w-full px-3.5 py-2.5 rounded-xl surface-2 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[var(--accent)]" />
+          <div class="flex gap-2 pt-1">
+            <button id="save-webhook-btn" class="px-4 py-2 rounded-xl accent-bg text-xs font-bold cursor-pointer">حفظ الرابط</button>
+            <button id="clear-webhook-btn" class="px-4 py-2 rounded-xl surface-2 text-xs font-bold cursor-pointer">الرجوع للوضع المحلي</button>
+          </div>
+        </div>
+
+        <div class="space-y-2 pt-2">
+          <h3 class="font-extrabold text-sm">شكل البيانات (JSON) اللي المنصة مستنية تستلمها من الـ Webhook:</h3>
+          <pre class="code-block rounded-2xl bg-[#0f1720] text-[#e6edf3] p-4 text-xs overflow-x-auto">{
+  "courseTitle": "قواعد البيانات",
+  "studentName": "مودكس",
+  "lectures": [
+    {
+      "num": 1,
+      "title": "البيانات والمعلومات",
+      "summary": "ملخص مبسط بالمصري للمحاضرة...",
+      "quiz": [
+        { "q": "البيانات الخام ليها معنى لوحدها؟", "ans": false, "exp": "المعلومات هي اللي ليها معنى بعد المعالجة." }
+      ]
+    }
+  ]
+}</pre>
+        </div>
+      </div>
+
+      <div class="lux-card rounded-3xl p-6 space-y-3">
+        <h3 class="font-extrabold text-base">خطوات الـ Workflow جوه n8n (بأبسط شكل):</h3>
+        <ol class="space-y-2 text-xs sm:text-sm leading-relaxed list-decimal list-inside">
+          <li><strong>Webhook Node:</strong> يستقبل الـ <code>POST</code> وفيه <code>files[]</code> + <code>courseTitle</code> + <code>studentName</code> + <code>style</code>.</li>
+          <li><strong>Extract from File (PDF):</strong> يطلّع النص من كل ملف PDF اترفع.</li>
+          <li><strong>Google Gemini Node:</strong> يبعت النص ويطلب JSON بنفس الشكل اللي فوق (ملخص + أسئلة + شروحات).</li>
+          <li><strong>TTS Step (اختياري):</strong> يحوّل الملخص لملف MP3 بصوت مصري ويرجّع الرابط أو Base64.</li>
+          <li><strong>Respond to Webhook:</strong> يرجّع الـ JSON للموقع فيعرضه ويخلّي الطالب يحمّله!</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- VIEW 4: DEPLOY AS OFFICIAL WEBSITE -->
+    <section id="view-deploy" class="view-panel hidden space-y-5">
+      <div class="lux-card rounded-3xl p-6 space-y-4">
+        <h2 class="text-xl sm:text-2xl font-black">إزاي ترفع الموقع ويبقى رسمي ليك في 10 دقايق؟</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="surface-2 rounded-2xl p-4 space-y-1.5">
+            <span class="text-xs font-black accent-text">الخطوة 1 · استضافة مجانية وسريعة</span>
+            <h3 class="font-extrabold text-sm">Vercel أو Netlify أو GitHub Pages</h3>
+            <p class="text-xs muted leading-relaxed">ارفع ملف الموقع باسم <code>index.html</code> جوه Repo على GitHub واربطه بـ Vercel أو Netlify — هتطلعلك رابط رسمي آمن (HTTPS) فورًا ببلاش.</p>
+          </div>
+          <div class="surface-2 rounded-2xl p-4 space-y-1.5">
+            <span class="text-xs font-black accent-text">الخطوة 2 · دومين باسمك</span>
+            <h3 class="font-extrabold text-sm">مثلاً: modxstudy.com</h3>
+            <p class="text-xs muted leading-relaxed">لو حبيت شكل رسمي أكتر للطلاب، اشترِ دومين واربطه بـ Vercel في دقيقتين (DNS تلقائي).</p>
+          </div>
+          <div class="surface-2 rounded-2xl p-4 space-y-1.5">
+            <span class="text-xs font-black accent-text">الخطوة 3 · محرّك تحويل الـ PDF</span>
+            <h3 class="font-extrabold text-sm">n8n + Gemini API</h3>
+            <p class="text-xs muted leading-relaxed">شغّل الـ Workflow بتاعك على سيرفر (أو Cloud)، وحط رابط الـ Webhook جوه تبويب "ربط n8n / API" بدون ما تكشف أي مفاتيح API للزوار!</p>
+          </div>
+          <div class="surface-2 rounded-2xl p-4 space-y-1.5">
+            <span class="text-xs font-black accent-text">الخطوة 4 · حسابات وحفظ المواد (للتوسّع)</span>
+            <h3 class="font-extrabold text-sm">Supabase</h3>
+            <p class="text-xs muted leading-relaxed">لما المشروع يكبر ويدخل طلاب كتير، ضيف تسجيل دخول وحفظ للمواد والدرجات بـ Supabase (الخطة المجانية ممتازة في البداية).</p>
+          </div>
+        </div>
+        <div class="pt-2">
+          <button id="download-index-btn" class="px-5 py-3 rounded-2xl accent-bg text-xs sm:text-sm font-black cursor-pointer">
+            ⬇ تحميل نسخة الموقع كملف index.html جاهز للرفع
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="lux-card rounded-3xl p-5 text-center space-y-1">
+      <p class="text-sm sm:text-base font-extrabold">شكرا لكم على حسن استماعكم و اتمنى لكم التوفيق و بالنجاح اخوكم مودكس MoDx</p>
+      <p class="text-[11px] font-bold muted">المصمم MoDx</p>
+    </footer>
+  </main>
+
+  <div id="toast" class="hidden-toast fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl accent-bg text-xs font-bold shadow-lg whitespace-nowrap"></div>
+
+  <script>
+    const THEMES = [
+      { id: 'emerald',  name: 'زمردي هادي', dot: '#0f5c4d', dark: false },
+      { id: 'navy',     name: 'كحلي ملكي', dot: '#1b3b6f', dark: false },
+      { id: 'amber',    name: 'عنبر دافئ', dot: '#7a4e2d', dark: false },
+      { id: 'plum',     name: 'موف مخملي', dot: '#522b5b', dark: false },
+      { id: 'obsidian', name: 'ليلي فحمي', dot: '#d4af6a', dark: true  },
+      { id: 'cocoa',    name: 'ليل كحلي',  dot: '#6fc7ba', dark: true  }
+    ];
+
+    const STORE_KEY = 'modx_platform_v1';
+    let cfg = { theme: 'emerald', style: 'eg', webhookUrl: '' };
+    try { cfg = { ...cfg, ...JSON.parse(localStorage.getItem(STORE_KEY) || '{}') }; } catch (e) {}
+    function saveCfg() { try { localStorage.setItem(STORE_KEY, JSON.stringify(cfg)); } catch (e) {} }
+
+    let uploadedFiles = [];
+    let generatedCourse = null;
+    let toastT = null;
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden-toast');
+      clearTimeout(toastT);
+      toastT = setTimeout(() => el.classList.add('hidden-toast'), 2800);
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function applyTheme(id, notify) {
+      const t = THEMES.find(x => x.id === id) || THEMES[0];
+      cfg.theme = t.id;
+      document.documentElement.setAttribute('data-theme', t.id);
+      document.documentElement.classList.toggle('dark', !!t.dark);
+      renderThemeGrid();
+      saveCfg();
+      if (notify) toast(`تم اختيار ثيم: ${t.name} ✨`);
+    }
+
+    function renderThemeGrid() {
+      const grid = document.getElementById('theme-grid');
+      grid.innerHTML = THEMES.map(t => `
+        <button data-tid="${t.id}" class="t-pick flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer ${cfg.theme === t.id ? 'accent-soft' : 'surface-2'}">
+          <span class="w-4 h-4 rounded-full border border-black/15" style="background:${t.dot}"></span>
+          <span>${t.name}</span>
+        </button>
+      `).join('');
+      grid.querySelectorAll('.t-pick').forEach(b => b.addEventListener('click', () => applyTheme(b.dataset.tid, true)));
+    }
+
+    function switchView(v) {
+      document.querySelectorAll('.view-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('view-' + v).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderFilesList() {
+      const wrap = document.getElementById('files-list');
+      if (!uploadedFiles.length) {
+        wrap.innerHTML = '<p class="text-xs muted text-center">لسه مرفعتش ملفات — تقدر ترفع أو تضغط "جهّزلي المراجعة" لتجربة المعاينة فورًا.</p>';
+        return;
+      }
+      wrap.innerHTML = uploadedFiles.map((f, i) => `
+        <div class="surface-2 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs font-bold">
+          <span class="truncate">📄 ${escapeHtml(f.name)} <span class="muted font-normal">(${(f.size / 1024).toFixed(0)} KB)</span></span>
+          <button data-i="${i}" class="rm-file text-rose-600 font-black cursor-pointer px-2">×</button>
+        </div>
+      `).join('');
+      wrap.querySelectorAll('.rm-file').forEach(b => {
+        b.addEventListener('click', () => {
+          uploadedFiles.splice(Number(b.dataset.i), 1);
+          renderFilesList();
+        });
+      });
+    }
+
+    function speakText(text) {
+      if (!('speechSynthesis' in window)) { toast('المتصفح لا يدعم نطق الصوت المباشر'); return; }
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'ar-EG';
+        u.rate = 0.98;
+        const voices = window.speechSynthesis.getVoices();
+        const v = voices.find(x => /ar-EG/i.test(x.lang)) || voices.find(x => /^ar/i.test(x.lang));
+        if (v) u.voice = v;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    function buildLocalPreview(courseTitle, studentName) {
+      const names = uploadedFiles.length
+        ? uploadedFiles.map(f => f.name.replace(/\.pdf$/i, ''))
+        : [`${courseTitle} — محاضرة 1`, `${courseTitle} — محاضرة 2`, `${courseTitle} — مراجعة نهائية`];
+      return {
+        courseTitle,
+        studentName,
+        lectures: names.map((nm, idx) => ({
+          num: idx + 1,
+          title: nm,
+          summary: `يا ${studentName}، في وضع المعاينة المحلية دي بطاقة المحاضرة المستخرجة من "${nm}". لما تربط رابط n8n / Gemini API من تبويب "ربط n8n / API"، هيتحط هنا الملخص الفعلي والشرح الصوتي والأسئلة كاملة من جوه ملف الـ PDF تلقائيًا.`,
+          quiz: [
+            { q: `هل تم تجهيز هيكل "${nm}" داخل منصة MoDx بنجاح؟`, ans: true, exp: 'مظبوط! الهيكل جاهز وتقدر تربطه بالـ API لتوليد الأسئلة الفعلية من PDF.' }
+          ]
+        }))
+      };
+    }
+
+    function renderPreview(course) {
+      generatedCourse = course;
+      document.getElementById('pv-title').textContent = `مراجعة ${course.courseTitle}`;
+      document.getElementById('pv-subtitle').textContent = `مُعدّة خصيصًا لـ ${course.studentName} · ${course.lectures.length} محاضرات`;
+      const wrap = document.getElementById('pv-lectures');
+      wrap.innerHTML = course.lectures.map((l, idx) => `
+        <article class="lux-card rounded-3xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full accent-soft">محاضرة ${l.num || idx + 1}</span>
+          </div>
+          <h3 class="font-black text-base">${escapeHtml(l.title)}</h3>
+          <p class="text-xs sm:text-sm leading-relaxed muted">${escapeHtml(l.summary)}</p>
+          ${(l.quiz || []).length ? `
+            <div class="surface-2 rounded-2xl p-3 space-y-2">
+              <p class="text-xs font-bold">سؤال سريع: ${escapeHtml(l.quiz[0].q)}</p>
+              <div class="flex gap-2">
+                <button data-ans="true" data-ok="${l.quiz[0].ans}" data-exp="${escapeHtml(l.quiz[0].exp || '')}" class="pv-q-btn px-3 py-1 rounded-lg lux-card text-xs font-bold cursor-pointer">صح</button>
+                <button data-ans="false" data-ok="${l.quiz[0].ans}" data-exp="${escapeHtml(l.quiz[0].exp || '')}" class="pv-q-btn px-3 py-1 rounded-lg lux-card text-xs font-bold cursor-pointer">خطأ</button>
+              </div>
+              <p class="pv-q-res text-[11px] font-bold hidden"></p>
+            </div>
+          ` : ''}
+        </article>
+      `).join('');
+
+      wrap.querySelectorAll('.pv-q-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          const box = b.closest('.surface-2').querySelector('.pv-q-res');
+          const ok = b.dataset.ans === b.dataset.ok;
+          box.textContent = (ok ? `برافو يا ${course.studentName}! ✅ ` : 'خلي بالك! ') + b.dataset.exp;
+          box.className = `pv-q-res text-[11px] font-bold ${ok ? 'text-emerald-600' : 'text-rose-600'}`;
+        });
+      });
+
+      const log = document.getElementById('pv-chat-log');
+      log.innerHTML = `<div class="surface-2 rounded-2xl p-3"><strong class="accent-text">الدكتورة:</strong> أهلاً يا ${escapeHtml(course.studentName)}! جاهز نراجع سوا مادة ${escapeHtml(course.courseTitle)}؟ اكتبلي أي سؤال.</div>`;
+    }
+
+    function downloadHtml(filename, content) {
+      const blob = new Blob([content], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      toast(`بدأ تحميل: ${filename}`);
+    }
+
+    function exportGeneratedCourse() {
+      const c = generatedCourse || buildLocalPreview(document.getElementById('course-name').value.trim() || 'مادتي', document.getElementById('student-name').value.trim() || 'مودكس');
+      const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مراجعة ${escapeHtml(c.courseTitle)}</title><style>body{font-family:Cairo,Segoe UI,sans-serif;background:#f3f6f2;color:#16211d;max-width:860px;margin:auto;padding:24px;line-height:1.8}.card{background:#fff;border:1px solid #d5dfd6;border-radius:20px;padding:20px;margin:14px 0}footer{text-align:center;margin-top:28px;font-weight:800}</style></head><body><h1>مراجعة ${escapeHtml(c.courseTitle)} — ${escapeHtml(c.studentName)}</h1>${c.lectures.map(l => `<div class="card"><h2>${l.num}. ${escapeHtml(l.title)}</h2><p>${escapeHtml(l.summary)}</p></div>`).join('')}<footer>شكرا لكم على حسن استماعكم و اتمنى لكم التوفيق و بالنجاح اخوكم مودكس MoDx · المصمم MoDx</footer></body></html>`;
+      downloadHtml(`مراجعه شامل لي مادة ${c.courseTitle}.html`, html);
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleGenerate() {
+      const courseTitle = document.getElementById('course-name').value.trim() || 'قواعد البيانات';
+      const studentName = document.getElementById('student-name').value.trim() || 'مودكس';
+      const btn = document.getElementById('generate-btn');
+      const isHosted = location.protocol === 'http:' || location.protocol === 'https:';
+
+      // Priority 1: Custom n8n Webhook if user set one
+      if (cfg.webhookUrl) {
+        btn.disabled = true;
+        btn.textContent = 'جاري إرسال الملفات للرابط الخارجي وتجهيز المراجعة...';
+        try {
+          const fd = new FormData();
+          fd.append('courseTitle', courseTitle);
+          fd.append('studentName', studentName);
+          fd.append('style', cfg.style);
+          uploadedFiles.forEach(f => fd.append('files', f));
+          const res = await fetch(cfg.webhookUrl, { method: 'POST', body: fd });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          renderPreview(data);
+          switchView('preview');
+          toast('تم توليد المراجعة بنجاح من الـ Webhook! ✨');
+        } catch (err) {
+          toast('تعذّر الاتصال بالـ Webhook — تم عرض المعاينة المحلية');
+          renderPreview(buildLocalPreview(courseTitle, studentName));
+          switchView('preview');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '✨ جهّزلي المراجعة التفاعلية دلوقتي';
+        }
+        return;
+      }
+
+      // Priority 2: Built-in Vercel Serverless Function (/api/generate) when hosted
+      if (isHosted) {
+        btn.disabled = true;
+        btn.textContent = 'جاري قراءة الـ PDF وتجهيز المراجعة الذكية...';
+        try {
+          const pdfs = await Promise.all(
+            uploadedFiles.slice(0, 6).map(async f => ({
+              name: f.name,
+              base64: await fileToBase64(f)
+            }))
+          );
+          const res = await fetch('/api/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ courseTitle, studentName, style: cfg.style, pdfs })
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          renderPreview(data);
+          switchView('preview');
+          toast('تم توليد المراجعة بنجاح عبر Gemini API! ✨');
+        } catch (err) {
+          toast('اتأكد من إضافة GEMINI_API_KEY على Vercel — تم فتح المعاينة المحلية');
+          renderPreview(buildLocalPreview(courseTitle, studentName));
+          switchView('preview');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '✨ جهّزلي المراجعة التفاعلية دلوقتي';
+        }
+        return;
+      }
+
+      // Priority 3: Local offline preview when opened directly from disk
+      renderPreview(buildLocalPreview(courseTitle, studentName));
+      switchView('preview');
+      toast(`تم تجهيز معاينة "${courseTitle}" لـ ${studentName} ✨`);
+    }
+
+    function updateModeIndicator() {
+      const el = document.getElementById('mode-indicator');
+      el.innerHTML = cfg.webhookUrl
+        ? `الوضع الحالي: <strong class="accent-text">مربوط بـ Webhook خارجي</strong> — الملفات هتتبعت فورًا لتحويلها بالذكاء الاصطناعي.`
+        : `الوضع الحالي: <strong>معاينة محلية فورية</strong> — لربط الذكاء الاصطناعي الحقيقي بالملفات افتح تبويب <strong>ربط n8n / API</strong>.`;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      applyTheme(cfg.theme, false);
+      renderFilesList();
+      updateModeIndicator();
+      document.getElementById('webhook-url').value = cfg.webhookUrl || '';
+
+      document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
+      document.getElementById('random-theme-btn').addEventListener('click', () => {
+        const others = THEMES.filter(t => t.id !== cfg.theme);
+        applyTheme(others[Math.floor(Math.random() * others.length)].id, true);
+      });
+
+      document.querySelectorAll('.style-opt').forEach(b => {
+        b.addEventListener('click', () => {
+          cfg.style = b.dataset.style;
+          saveCfg();
+          document.querySelectorAll('.style-opt').forEach(x => {
+            x.className = `style-opt px-3 py-2 rounded-xl text-xs font-bold cursor-pointer ${x.dataset.style === cfg.style ? 'accent-soft' : 'surface-2'}`;
+          });
+        });
+      });
+
+      const dz = document.getElementById('dropzone');
+      const inp = document.getElementById('pdf-input');
+      dz.addEventListener('click', () => inp.click());
+      dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+      dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+      dz.addEventListener('drop', e => {
+        e.preventDefault(); dz.classList.remove('dragover');
+        const pdfs = Array.from(e.dataTransfer.files).filter(f => /\.pdf$/i.test(f.name));
+        uploadedFiles.push(...pdfs);
+        renderFilesList();
+        if (pdfs.length) toast(`تمت إضافة ${pdfs.length} ملف PDF`);
+      });
+      inp.addEventListener('change', e => {
+        uploadedFiles.push(...Array.from(e.target.files));
+        renderFilesList();
+        inp.value = '';
+      });
+
+      document.getElementById('generate-btn').addEventListener('click', handleGenerate);
+      document.getElementById('pv-download-btn').addEventListener('click', exportGeneratedCourse);
+      document.getElementById('pv-speak-btn').addEventListener('click', () => {
+        const nm = document.getElementById('student-name').value.trim() || 'مودكس';
+        const ct = document.getElementById('course-name').value.trim() || 'المادة';
+        speakText(`أهلاً يا ${nm}، منوّر منصة مودكس! جاهز نراجع سوا مادة ${ct}؟`);
+      });
+
+      document.getElementById('pv-chat-send').addEventListener('click', () => {
+        const ci = document.getElementById('pv-chat-input');
+        const txt = ci.value.trim();
+        if (!txt) return;
+        const nm = document.getElementById('student-name').value.trim() || 'مودكس';
+        const log = document.getElementById('pv-chat-log');
+        log.innerHTML += `<div class="accent-bg rounded-2xl p-2.5 text-left font-bold">${escapeHtml(txt)}</div>`;
+        const reply = `سؤال ممتاز يا ${nm}! في وضع المعاينة ده رد تجريبي — بمجرد ما تربط الـ Webhook بالـ Gemini API هيجاوبك من قلب ملفات الـ PDF اللي رفعتها بالتفصيل!`;
+        log.innerHTML += `<div class="surface-2 rounded-2xl p-2.5"><strong class="accent-text">الدكتورة:</strong> ${escapeHtml(reply)}</div>`;
+        log.scrollTop = log.scrollHeight;
+        ci.value = '';
+      });
+
+      document.getElementById('save-webhook-btn').addEventListener('click', () => {
+        cfg.webhookUrl = document.getElementById('webhook-url').value.trim();
+        saveCfg();
+        updateModeIndicator();
+        toast(cfg.webhookUrl ? 'تم حفظ رابط الـ Webhook بنجاح!' : 'تم مسح الرابط');
+      });
+      document.getElementById('clear-webhook-btn').addEventListener('click', () => {
+        cfg.webhookUrl = '';
+        document.getElementById('webhook-url').value = '';
+        saveCfg();
+        updateModeIndicator();
+        toast('رجعنا لوضع المعاينة المحلية');
+      });
+      document.getElementById('download-index-btn').addEventListener('click', () => {
+        downloadHtml('index.html', '<!DOCTYPE html>\n' + document.documentElement.outerHTML);
+      });
+
+      // Seed initial preview
+      renderPreview(buildLocalPreview('قواعد البيانات', 'مودكس'));
+    });
+  </script>
+</body>
+</html>
