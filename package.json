@@ -1,6 +1,10 @@
 {
-  "name": "modx-study-platform",
-  "version": "4.0.0",
+  "name": "modx-smart-study-platform",
+  "version": "1.0.0",
   "private": true,
-  "description": "MoDx v4 — Luxury Animated Arabic Student Study Platform with Smart Batching, Multi-Key/Multi-Model Failover, Wikipedia Auto-Research, 12 Themes, and Gender-Aware AI Voice."
+  "description": "MoDx Smart Study Platform: bilingual AI study app with serverless AI and TTS endpoints.",
+  "engines": { "node": "22.x" },
+  "scripts": {
+    "check": "node --check api/generate.js && node --check api/chat.js && node --check api/tts.js"
+  }
 }
