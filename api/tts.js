@@ -1,93 +1,96 @@
 // Vercel Serverless Function: /api/tts
-// Generates clean, natural Arabic speech via Gemini TTS (male or female voice).
-// Falls back cleanly (HTTP 503) so the browser can use SpeechSynthesis if TTS is unavailable.
+// Returns raw audio/wav bytes to match index.html blob playback directly.
 
-function getApiKeys() {
-  const multi = (process.env.GEMINI_API_KEYS || '')
-    .split(',')
-    .map(k => k.trim())
-    .filter(Boolean);
+function getGeminiKeys() {
+  const multi = (process.env.GEMINI_API_KEYS || '').split(',').map(k => k.trim()).filter(Boolean);
   if (multi.length) return multi;
   const single = (process.env.GEMINI_API_KEY || '').trim();
   return single ? [single] : [];
 }
 
-// Convert raw signed 16-bit LE PCM to WAV base64 for universal browser playback
-function pcm16ToWavBase64(pcmBase64, sampleRate = 24000) {
-  const pcm = Buffer.from(pcmBase64, 'base64');
+function getTtsModels() {
+  const env = (process.env.GEMINI_TTS_MODELS || process.env.GEMINI_TTS_MODEL || '')
+    .split(',').map(m => m.trim()).filter(Boolean);
+  return env.length ? env : ['gemini-2.5-flash-preview-tts'];
+}
+
+function pcm16ToWav(pcmBuffer, sampleRate = 24000) {
   const header = Buffer.alloc(44);
-  const dataSize = pcm.length;
   header.write('RIFF', 0);
-  header.writeUInt32LE(36 + dataSize, 4);
+  header.writeUInt32LE(36 + pcmBuffer.length, 4);
   header.write('WAVE', 8);
   header.write('fmt ', 12);
   header.writeUInt32LE(16, 16);
-  header.writeUInt16LE(1, 20); // PCM
-  header.writeUInt16LE(1, 22); // mono
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(1, 22);
   header.writeUInt32LE(sampleRate, 24);
   header.writeUInt32LE(sampleRate * 2, 28);
   header.writeUInt16LE(2, 32);
   header.writeUInt16LE(16, 34);
   header.write('data', 36);
-  header.writeUInt32LE(dataSize, 40);
-  return Buffer.concat([header, pcm]).toString('base64');
+  header.writeUInt32LE(pcmBuffer.length, 40);
+  return Buffer.concat([header, pcmBuffer]);
 }
 
 module.exports = async function handler(req, res) {
-  res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-
   if (req.method === 'OPTIONS') return res.status(200).end();
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  if (req.method !== 'POST') return res.status(405).json({ error: { code: 'bad_request' } });
 
-  const apiKeys = getApiKeys();
-  if (!apiKeys.length) return res.status(503).json({ fallback: true });
+  const keys = getGeminiKeys();
+  if (!keys.length) return res.status(503).json({ error: { code: 'no_key' } });
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
-    const text = (body.text || '').toString().trim().slice(0, 450);
-    const voiceGender = body.voiceGender === 'female' ? 'female' : 'male';
-    if (!text) return res.status(400).json({ error: 'Missing text' });
+    const text = String(body.text || '').trim().slice(0, 650);
+    const gender = body.gender === 'female' ? 'female' : 'male';
+    if (!text) return res.status(400).json({ error: { code: 'bad_request' } });
 
-    // Natural prebuilt Gemini voices
-    const voiceName = voiceGender === 'female' ? 'Aoede' : 'Charon';
-    const model = process.env.GEMINI_TTS_MODEL || 'gemini-2.5-flash-preview-tts';
-    const apiKey = apiKeys[Math.floor(Math.random() * apiKeys.length)];
+    const voiceName = gender === 'female' ? 'Aoede' : 'Charon';
+    const models = getTtsModels();
+    const start = Math.floor(Math.random() * keys.length);
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const payload = {
-      contents: [{ parts: [{ text: `اقرأ الجملة التالية بصوت عربي مصري طبيعي وواضح ودافئ ونقي:\n${text}` }] }],
-      generationConfig: {
-        responseModalities: ['AUDIO'],
-        speechConfig: {
-          voiceConfig: { prebuiltVoiceConfig: { voiceName } }
-        }
+    for (const model of models) {
+      for (let i = 0; i < keys.length; i++) {
+        const key = keys[(start + i) % keys.length];
+        try {
+          const gRes = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text }] }],
+                generationConfig: {
+                  responseModalities: ['AUDIO'],
+                  speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } }
+                }
+              })
+            }
+          );
+          if (!gRes.ok) continue;
+          const data = await gRes.json();
+          const inline = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData && p.inlineData.data)?.inlineData;
+          if (!inline) continue;
+          const mime = inline.mimeType || '';
+          const rawBuf = Buffer.from(inline.data, 'base64');
+          if (mime.includes('wav')) {
+            res.setHeader('Content-Type', 'audio/wav');
+            return res.status(200).send(rawBuf);
+          }
+          if (mime.includes('mp3') || mime.includes('mpeg')) {
+            res.setHeader('Content-Type', 'audio/mpeg');
+            return res.status(200).send(rawBuf);
+          }
+          const rateMatch = mime.match(/rate=(\d+)/);
+          const rate = rateMatch ? Number(rateMatch[1]) : 24000;
+          const wav = pcm16ToWav(rawBuf, rate);
+          res.setHeader('Content-Type', 'audio/wav');
+          return res.status(200).send(wav);
+        } catch (e) {}
       }
-    };
-
-    const gRes = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    if (!gRes.ok) {
-      return res.status(503).json({ fallback: true });
     }
-    const data = await gRes.json();
-    const inline = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData && p.inlineData.data)?.inlineData;
-    if (!inline) return res.status(503).json({ fallback: true });
-
-    const mime = inline.mimeType || '';
-    if (mime.includes('wav') || mime.includes('mp3') || mime.includes('mpeg')) {
-      return res.status(200).json({ audioUrl: `data:${mime};base64,${inline.data}` });
-    }
-    const rateMatch = mime.match(/rate=(\d+)/);
-    const rate = rateMatch ? Number(rateMatch[1]) : 24000;
-    const wavB64 = pcm16ToWavBase64(inline.data, rate);
-    return res.status(200).json({ audioUrl: `data:audio/wav;base64,${wavB64}` });
+    return res.status(503).json({ error: { code: 'busy' } });
   } catch (e) {
-    return res.status(503).json({ fallback: true });
+    return res.status(500).json({ error: { code: 'server' } });
   }
 };
