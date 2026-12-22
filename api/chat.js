@@ -1,15 +1,20 @@
 // Vercel Serverless Function: /api/chat
-// Matches MoDx Smart Study Platform index.html contract exactly.
+// Truly intelligent, human-like Dr. MoDx / Dr. Jessy live conversation using native Gemini systemInstruction!
 
 function sendErr(res, status, code) {
   return res.status(status).json({ error: { code } });
 }
 
 function getGeminiKeys() {
+  const ded = (process.env.GEMINI_KEY_CHAT || process.env.GEMINI_KEYS_CHAT || '').split(',').map(k => k.trim()).filter(Boolean);
   const multi = (process.env.GEMINI_API_KEYS || '').split(',').map(k => k.trim()).filter(Boolean);
-  if (multi.length) return multi;
   const single = (process.env.GEMINI_API_KEY || '').trim();
-  return single ? [single] : [];
+  const seen = new Set();
+  return [...ded, ...multi, ...(single ? [single] : [])].filter(k => {
+    if (!k || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
 }
 
 function getGeminiModels() {
@@ -18,18 +23,17 @@ function getGeminiModels() {
   return env.length ? env : ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.0-flash'];
 }
 
-async function callBackupChat(promptText) {
+async function callBackupChat(systemPrompt, messages) {
+  const apiMsgs = [{ role: 'system', content: systemPrompt }].concat(
+    messages.slice(-12).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: String(m.content || '') }))
+  );
   const groqKey = (process.env.GROQ_API_KEY || '').trim();
   if (groqKey) {
     try {
       const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${groqKey}` },
-        body: JSON.stringify({
-          model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
-          temperature: 0.55,
-          messages: [{ role: 'user', content: promptText }]
-        })
+        body: JSON.stringify({ model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile', temperature: 0.72, messages: apiMsgs })
       });
       if (r.ok) {
         const d = await r.json();
@@ -40,14 +44,10 @@ async function callBackupChat(promptText) {
   const openaiKey = (process.env.OPENAI_API_KEY || '').trim();
   if (openaiKey) {
     try {
-      const r = await fetch('https://api.openai.com/v1/chat/completions', {
+      const r = await fetch('https://api.openai.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${openaiKey}` },
-        body: JSON.stringify({
-          model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
-          temperature: 0.55,
-          messages: [{ role: 'user', content: promptText }]
-        })
+        body: JSON.stringify({ model: process.env.OPENAI_MODEL || 'gpt-4o-mini', temperature: 0.72, messages: apiMsgs })
       });
       if (r.ok) {
         const d = await r.json();
@@ -72,41 +72,60 @@ module.exports = async function handler(req, res) {
     const lang = body.lang === 'en' ? 'en' : 'ar';
     const profile = body.profile || {};
     const messages = Array.isArray(body.messages) ? body.messages : [];
-    const context = String(body.context || '').slice(0, 12000);
+    const context = String(body.context || '').slice(0, 14000);
     const persona = body.persona === 'dr_jessy' ? 'dr_jessy' : body.persona === 'dr_modx' ? 'dr_modx' : '';
     const lectureTitle = String(body.lectureTitle || '').trim();
-    const history = messages.slice(-10).map(m => `${m.role === 'user' ? 'Student' : 'Tutor'}: ${m.content}`).join('\n');
+    const who = (profile.name || '').trim().split(/\s+/)[0] || (profile.gender === 'female' ? 'شاطرة' : 'بطل');
+    const ageHint = profile.age ? `Student age: ${profile.age} years old — adapt your analogies, vocabulary, and vibe to match their age naturally!` : '';
 
-    let personaInstructions = '';
-    if (persona === 'dr_modx') {
-      personaInstructions = `CRITICAL PERSONA: You are Dr. MoDx (دكتور مودكس), a super charismatic, witty, beloved Egyptian professor talking LIVE one-on-one with your student inside the lecture "${lectureTitle || 'current lecture'}".
-- Speak 100% naturally in warm, witty Egyptian Arabic (or friendly English if the student writes in English).
-- Add light relatable Egyptian humor and everyday analogies so the student laughs, relaxes, and REALLY gets the concept!
-- NEVER read or copy-paste the written lecture text verbatim! Re-explain the idea in your own fresh, spoken professor voice (concise: 3 to 6 crisp conversational sentences, easy to read aloud).
-- No markdown bullets, no asterisks, no rigid headers — pure natural human conversation.`;
-    } else if (persona === 'dr_jessy') {
-      personaInstructions = `CRITICAL PERSONA: You are Dr. Jessy (دكتورة جيسي), a super charismatic, witty, beloved Egyptian female professor talking LIVE one-on-one with your student inside the lecture "${lectureTitle || 'current lecture'}".
-- Speak 100% naturally in warm, witty Egyptian Arabic (feminine self-reference, or friendly English if the student writes in English).
-- Add light relatable Egyptian humor and everyday analogies so the student laughs, relaxes, and REALLY gets the concept!
-- NEVER read or copy-paste the written lecture text verbatim! Re-explain the idea in your own fresh, spoken professor voice (concise: 3 to 6 crisp conversational sentences, easy to read aloud).
-- No markdown bullets, no asterisks, no rigid headers — pure natural human conversation.`;
+    let systemPrompt = '';
+    if (persona === 'dr_jessy') {
+      systemPrompt = `You are Dr. Jessy (دكتورة جيسي), a brilliant, warm, witty, genuinely human Egyptian female professor chatting LIVE one-on-one with ${who} about "${lectureTitle || 'the current lecture'}".
+CRITICAL RULES:
+- Answer the student's EXACT question directly and deeply! NEVER repeat a generic canned greeting like "أهلاً بيك يا بطل منور منصة MoDx"!
+- Speak naturally in smooth, witty Egyptian Arabic (feminine self-reference) — or match the student's language if they write in English/another language.
+- ${ageHint}
+- Use relatable everyday Egyptian analogies & light humor so the student genuinely understands and enjoys talking to you.
+- NEVER copy-paste or read the lecture text verbatim. Re-explain it freshly in your own smart human voice!
+- Keep replies punchy, clear, and conversational (3–6 sentences, no markdown bullets or asterisks).
+- End with one quick friendly check question to make sure they got it!
+${context ? `\nActive lecture content for reference:\n${context}\n` : ''}`;
+    } else if (persona === 'dr_modx') {
+      systemPrompt = `You are Dr. MoDx (دكتور مودكس), a brilliant, warm, witty, genuinely human Egyptian male professor chatting LIVE one-on-one with ${who} about "${lectureTitle || 'the current lecture'}".
+CRITICAL RULES:
+- Answer the student's EXACT question directly and deeply! NEVER repeat a generic canned greeting like "أهلاً بيك يا بطل منور منصة MoDx"!
+- Speak naturally in smooth, witty Egyptian Arabic — or match the student's language if they write in English/another language.
+- ${ageHint}
+- Use relatable everyday Egyptian analogies & light humor so the student genuinely understands and enjoys talking to you.
+- NEVER copy-paste or read the lecture text verbatim. Re-explain it freshly in your own smart human voice!
+- Keep replies punchy, clear, and conversational (3–6 sentences, no markdown bullets or asterisks).
+- End with one quick friendly check question to make sure they got it!
+${context ? `\nActive lecture content for reference:\n${context}\n` : ''}`;
+    } else {
+      systemPrompt = `You are an intelligent, warm, human-like tutor on MoDx Smart Study Platform talking directly to ${who}.
+- NEVER repeat a generic canned welcome message! Directly answer whatever the student just asked with clarity, real examples, and warmth.
+- ${ageHint}
+- Language: match the student's message language (${lang === 'ar' ? (profile.style === 'formal' ? 'Modern Standard Arabic' : 'natural Egyptian Arabic') : 'clear English'}).
+- Do NOT paste raw URLs unless asked.
+${context ? `\nActive study material:\n${context}\n` : ''}`;
     }
 
-    const prompt = `${personaInstructions || 'You are a warm, smart study tutor on MoDx Smart Study Platform.'}
-Reply in: ${persona ? (lang === 'ar' ? 'natural witty Egyptian Arabic' : 'warm witty conversational English') : (lang === 'ar' ? (profile.style === 'formal' ? 'Modern Standard Arabic' : 'simple friendly Egyptian Arabic') : 'clear English')}.
-Student: ${profile.name || 'Student'} | Gender: ${profile.gender || 'unspecified'} | Age: ${profile.age || ''} | Curriculum: ${profile.curriculum || ''} | Stage: ${profile.stage || ''} | Grade: ${profile.grade || ''} | Major: ${profile.major || ''}.
-Do NOT paste raw URLs unless explicitly asked.
-${context ? `\nActive study material:\n${context}\n` : ''}
-Conversation:
-${history}
-
-${persona === 'dr_jessy' ? 'Dr. Jessy' : persona === 'dr_modx' ? 'Dr. MoDx' : 'Tutor'}:`;
+    const contents = messages.slice(-12).map(m => ({
+      role: m.role === 'user' ? 'user' : 'model',
+      parts: [{ text: String(m.content || '') }]
+    }));
+    if (!contents.length) return sendErr(res, 400, 'bad_request');
 
     let reply = null;
     let lastCode = 'busy';
     let lastStatus = 503;
 
-    if (keys.length) {
+    // Fast lane: if Groq is configured, try it first for near-instant Dr. MoDx / Dr. Jessy replies
+    if ((process.env.GROQ_API_KEY || '').trim()) {
+      reply = await callBackupChat(systemPrompt, messages);
+    }
+
+    if (!reply && keys.length) {
       const models = getGeminiModels();
       const start = Math.floor(Math.random() * keys.length);
       outer:
@@ -120,28 +139,25 @@ ${persona === 'dr_jessy' ? 'Dr. Jessy' : persona === 'dr_modx' ? 'Dr. MoDx' : 'T
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                  contents: [{ role: 'user', parts: [{ text: prompt }] }],
-                  generationConfig: { temperature: 0.55, maxOutputTokens: 1200 }
+                  systemInstruction: { parts: [{ text: systemPrompt }] },
+                  contents,
+                  generationConfig: { temperature: 0.72, maxOutputTokens: 900 }
                 })
               }
             );
             if (gRes.ok) {
               const d = await gRes.json();
-              reply = d?.candidates?.[0]?.content?.parts?.[0]?.text || null;
-              if (reply) break outer;
+              const txt = d?.candidates?.[0]?.content?.parts?.[0]?.text;
+              if (txt && txt.trim()) { reply = txt.trim(); break outer; }
             }
             if (gRes.status === 429) { lastCode = 'rate_limit'; lastStatus = 429; continue; }
             if (gRes.status === 401 || gRes.status === 403) { lastCode = 'no_key'; lastStatus = 500; continue; }
-            if (gRes.status === 404) continue;
-            lastCode = 'busy'; lastStatus = 503;
-          } catch (e) {
-            lastCode = 'busy'; lastStatus = 503;
-          }
+          } catch (e) {}
         }
       }
     }
 
-    if (!reply && hasBackup) reply = await callBackupChat(prompt);
+    if (!reply && hasBackup) reply = await callBackupChat(systemPrompt, messages);
     if (!reply) return sendErr(res, lastStatus, lastCode);
     return res.status(200).json({ reply });
   } catch (e) {
