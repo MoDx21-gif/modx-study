@@ -1,7 +1,7 @@
 // Vercel Serverless Function: /api/tts (Fast Full-Lecture Engine — Dr. MoDx / Dr. Jessy)
 // Voices:
-//   male   ("د. مودكس") -> Charon (warm, smooth, crystal-clear male)
-//   female ("د. جيسي")  -> Leda   (sweet, smooth, pure feminine)
+//   male   ("د. مودكس") -> Orus  (confident, warm, crystal-clear studio male)
+//   female ("د. جيسي")  -> Aoede (silky, warm, crystal-clear studio female)
 
 function getGeminiKeys() {
   const ded = (process.env.GEMINI_KEY_TTS || process.env.GEMINI_KEYS_TTS || '').split(',').map(k => k.trim()).filter(Boolean);
@@ -15,15 +15,21 @@ function getGeminiKeys() {
   });
 }
 
+function fetchWithTimeout(url, options, timeoutMs) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+  return fetch(url, { ...options, signal: ctrl.signal }).finally(() => clearTimeout(t));
+}
+
 async function callFastScriptBackup(prompt) {
   const groqKey = (process.env.GROQ_API_KEY || '').trim();
   if (groqKey) {
     try {
-      const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      const r = await fetchWithTimeout('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${groqKey}` },
         body: JSON.stringify({ model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile', temperature: 0.72, messages: [{ role: 'user', content: prompt }] })
-      });
+      }, 12000);
       if (r.ok) {
         const d = await r.json();
         const t = d?.choices?.[0]?.message?.content;
@@ -34,11 +40,11 @@ async function callFastScriptBackup(prompt) {
   const openaiKey = (process.env.OPENAI_API_KEY || '').trim();
   if (openaiKey) {
     try {
-      const r = await fetch('https://api.openai.com/openai/v1/chat/completions', {
+      const r = await fetchWithTimeout('https://api.openai.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${openaiKey}` },
         body: JSON.stringify({ model: process.env.OPENAI_MODEL || 'gpt-4o-mini', temperature: 0.72, messages: [{ role: 'user', content: prompt }] })
-      });
+      }, 14000);
       if (r.ok) {
         const d = await r.json();
         const t = d?.choices?.[0]?.message?.content;
@@ -170,7 +176,7 @@ ${rawText.slice(0, 6000)}`;
     for (let i = 0; i < keys.length; i++) {
       const key = keys[(start + i) % keys.length];
       try {
-        const r = await fetch(
+        const r = await fetchWithTimeout(
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
           {
             method: 'POST',
@@ -179,7 +185,8 @@ ${rawText.slice(0, 6000)}`;
               contents: [{ role: 'user', parts: [{ text: prompt }] }],
               generationConfig: { temperature: 0.72, maxOutputTokens: 900 }
             })
-          }
+          },
+          15000
         );
         if (!r.ok) continue;
         const d = await r.json();
@@ -209,22 +216,53 @@ module.exports = async function handler(req, res) {
     const studentAge = String(body.studentAge || '').trim();
     const lang = body.lang === 'en' ? 'en' : 'ar';
     const isLectureMode = body.mode === 'lecture';
+    const isScriptOnly = body.mode === 'script_only';
+    const isFast = body.fast === true;
     if (!rawText) return res.status(400).json({ error: { code: 'bad_request' } });
+
+    if (isScriptOnly) {
+      const script = await generateFullEgyptianLecture(rawText, studentName, studentGender, gender, studentAge, lang, keys);
+      return res.status(200).json({ script });
+    }
 
     const spokenText = isLectureMode
       ? await generateFullEgyptianLecture(rawText, studentName, studentGender, gender, studentAge, lang, keys)
       : rawText.slice(0, 1600);
 
     const isArabic = /[\u0600-\u06FF]/.test(spokenText);
-    // Upgraded studio-clean natural voices: Charon (Dr. MoDx) & Leda (Dr. Jessy)
-    const voiceName = gender === 'female' ? 'Leda' : 'Charon';
+    // Upgraded studio-clean natural voices: Orus (Dr. MoDx) & Aoede (Dr. Jessy)
+    const voiceName = gender === 'female' ? 'Aoede' : 'Orus';
     const stylePrompt = isArabic
-      ? (gender === 'female'
-          ? `انطقي النص ده بصوت بنت مصرية ناعم وحلو وواضح ونقي جداً (دكتورة جيسي)، بلهجة مصرية طبيعية ودافئة وإيقاع كلام إنساني مريح مع وقفات تنفس طبيعية، مش قراءة آلية خالص. لا تقرئي التعليمات، انطقي النص فقط:\n${spokenText}`
-          : `انطق النص ده بصوت راجل مصري هادي وواضح ونقي ودافئ جداً (دكتور مودكس)، بلهجة مصرية طبيعية وإيقاع كلام إنساني مريح مع وقفات تنفس طبيعية، مش قراءة آلية خالص. لا تقرأ التعليمات، انطق النص فقط:\n${spokenText}`)
-      : `Speak naturally like a warm, clear, engaging human professor with natural pauses and conversational flow. Speak only the text:\n${spokenText}`;
+      ? (isFast
+          ? (gender === 'female'
+              ? `اقرئي بلهجة مصرية قاهرية طبيعية دافئة وناعمة وواضحة جداً (د. جيسي) وانطقي المصطلحات الإنجليزية صح، بدون قراءة التعليمات:
+${spokenText}`
+              : `اقرأ بلهجة مصرية قاهرية طبيعية واثقة ودافئة وواضحة جداً (د. مودكس) وانطق المصطلحات الإنجليزية صح، بدون قراءة التعليمات:
+${spokenText}`)
+          : (gender === 'female'
+              ? `تحدثي كمقدمة ومدرّسة جامعية مصرية محترفة وودودة اسمها دكتورة جيسي، في استوديو تسجيل نقي جداً.
+التعليمات الصوتية (لا تقرئيها أبداً، انطقي النص التالي فقط):
+- استخدمي لهجة مصرية قاهرية طبيعية جداً، دافئة، هادئة، ناعمة، وواضحة كل كلمة وحرف بدون أي تلعثم أو قراءة آلية.
+- نوّعي نبرة الصوت بحماس لطيف ووقفات تنفس طبيعية عند الفواصل والنقط كأنكِ تشرحين أمام طالبك وجهاً لوجه.
+- انطقي المصطلحات الإنجليزية بلكنة صحيحة وواضحة جداً وسط الكلام المصري.
 
-    // Priority 1 for Arabic: Gemini TTS (Charon / Leda) for crisp Egyptian pronunciation!
+النص:
+${spokenText}`
+              : `تحدث كمقدم ومدرّس جامعي مصري محترف وودود اسمه دكتور مودكس، في استوديو تسجيل نقي جداً.
+التعليمات الصوتية (لا تقرأها أبداً، انطق النص التالي فقط):
+- استخدم لهجة مصرية قاهرية طبيعية جداً، واثقة، هادئة، وواضحة كل كلمة وحرف بدون أي تلعثم أو قراءة آلية.
+- نوّع نبرة الصوت بحماس لطيف ووقفات تنفس طبيعية عند الفواصل والنقط كأنك تشرح أمام طالبك وجهاً لوجه.
+- انطق المصطلحات الإنجليزية بلكنة صحيحة وواضحة جداً وسط الكلام المصري.
+
+النص:
+${spokenText}`))
+      : (isFast
+          ? `Read warmly and clearly like a university professor:
+${spokenText}`
+          : `Speak like a warm, confident, studio-grade university professor talking directly to a student with crystal-clear articulation and natural breathing pauses. Read only the text:
+${spokenText}`);
+
+    // Priority 1 for Arabic: Gemini TTS (Orus / Aoede) for crisp Egyptian pronunciation!
     // Fish Audio runs first ONLY when explicitly forced via FISH_PRIORITY=true or for non-Arabic text.
     const useFishFirst = process.env.FISH_PRIORITY === 'true' || !isArabic;
     const fishBuf = useFishFirst ? await callFishAudioTts(spokenText, gender) : null;
@@ -247,7 +285,7 @@ module.exports = async function handler(req, res) {
       for (let i = 0; i < keys.length; i++) {
         const key = keys[(start + i) % keys.length];
         try {
-          const gRes = await fetch(
+          const gRes = await fetchWithTimeout(
             `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
             {
               method: 'POST',
@@ -259,7 +297,8 @@ module.exports = async function handler(req, res) {
                   speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } }
                 }
               })
-            }
+            },
+            isFast ? 18000 : 28000
           );
           if (!gRes.ok) continue;
           const d = await gRes.json();
