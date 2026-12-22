@@ -519,7 +519,7 @@ ar: {
   genderAsk: 'صيغة المخاطبة', genderAuto: 'مقترحة من الاسم (يمكنك تغييرها)',
   curriculum: 'الدولة / المنهج', stage: 'المرحلة', duration: 'نظام الدراسة', grade: 'الصف / السنة', track: 'المسار / التخصص', term: 'الفصل الدراسي',
   major: 'التخصص الجامعي', course: 'موضوع أو اسم الدورة', coursePh: 'مثال: أساسيات البرمجة', style: 'أسلوب الشرح', choose: 'اختر',
-  material: 'المادة', dropTitle: 'اضغط أو اسحب ملفات PDF هنا', dropHint: 'حتى 10 ملفات، كل ملف 3 ميجابايت كحد أقصى',
+  material: 'المادة', dropTitle: 'اضغط أو اسحب ملفات PDF هنا', dropHint: 'حتى 12 ملف، كل ملف 20 ميجابايت (PDF أو صور أو فويس)',
   lesson: 'أو اكتب اسم المادة / الكتاب كامل (بدون ملفات)', lessonPh: 'مثال: قواعد البيانات، فيزياء ثالث ثانوي، كيمياء...', quizCountLbl: 'عدد أسئلة الاختبار', diffLbl: 'مستوى الصعوبة', diffEasy: 'سهل', diffMed: 'متوسط', diffHard: 'صعب', diffGenius: '🔥 مستوى الدحيح', privacy: 'تُرسل ملفاتك وبياناتك إلى خدمة ذكاء اصطناعي لإعداد المراجعة، فلا ترفع معلومات حساسة.',
   generate: 'أنشئ المراجعة', voice: 'الصوت', voiceMale: 'صوت رجالي', voiceFemale: 'صوت نسائي', speed: 'السرعة', welcome: '🔊 رسالة الترحيب',
   listen: '🔊 استمع', stop: '⏹ إيقاف', search: 'ابحث في المحاضرات والبطاقات', export: 'تصدير / طباعة', prevLesson: '⬅ الدرس السابق', nextLesson: 'الدرس التالي ➡', takeLessonExam: '📝 امتحان على الدرس {x}', finishCourse: '🎉 أنهيت جميع الدروس!' , studyingOn: '📖 بذاكر دلوقتي ({t})', studyingOff: '🚀 يلا نذاكر دلوقتي', pageOf: 'الدرس {x} من {y}', done: 'تم', markDone: 'علّم كمكتمل',
@@ -809,7 +809,7 @@ async function prepareFile(file) {
     item.size = file.size || Math.round(data.length * 0.75);
     return item;
   }
-  if (data.indexOf('JVBER') !== 0) { var bad = apiError('notPdf'); throw bad; }
+  if (data.indexOf('JVBER') < 0 && file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) { var bad = apiError('notPdf'); throw bad; }
   try {
     var lib = await loadPdfJs();
     var task = lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false });
@@ -948,7 +948,7 @@ async function generate() {
         var code = stop;
         if (!code) {
           try {
-            var data = await api('/api/generate', { mode: 'pdf', lang: runLang, profile: apiProfile(), quizCount: Number($('quizCount').value) || 10, difficulty: $('quizDiff').value || 'medium', files: batch.map(function (f) { return f.data ? { name: f.name, data: f.data } : { name: f.name, text: f.text }; }) });
+            var data = await api('/api/generate', { mode: 'pdf', lang: runLang, profile: apiProfile(), quizCount: ($('quizCount') ? Number($('quizCount').value) : 10) || 10, difficulty: ($('quizDiff') ? $('quizDiff').value : 'reasonable') || 'reasonable', files: batch.map(function (f) { return f.data ? { name: f.name, data: f.data, mimeType: f.mimeType || '' } : { name: f.name, text: f.text }; }) });
             merge(result, data);
             continue;
           } catch (e) {
@@ -973,7 +973,7 @@ async function generate() {
       progress(t('searching'), 0.5);
       result.title = query;
       try {
-        var out = await api('/api/generate', { mode: 'search', query: query, lang: runLang, profile: apiProfile(), quizCount: Number($('quizCount').value) || 10, difficulty: $('quizDiff').value || 'medium' });
+        var out = await api('/api/generate', { mode: 'search', query: query, lang: runLang, profile: apiProfile(), quizCount: ($('quizCount') ? Number($('quizCount').value) : 10) || 10, difficulty: ($('quizDiff') ? $('quizDiff').value : 'reasonable') || 'reasonable' });
         merge(result, out);
         result.grounded = out.grounded !== false;
       } catch (e) {
@@ -1744,7 +1744,7 @@ function applyLanguage() {
   all('[data-ta]').forEach(function (el) { el.setAttribute('aria-label', t(el.dataset.ta)); el.title = t(el.dataset.ta); });
   $('langBtn').textContent = lang === 'ar' ? 'English' : 'العربية';
   $('langBtn').setAttribute('lang', lang === 'ar' ? 'en' : 'ar');
-  $('welcomeBtn').textContent = t('welcome');
+  if ($('welcomeBtn')) $('welcomeBtn').textContent = t('welcome');
   var current = safeGet('modx_theme', 'light');
   $('themeSel').innerHTML = THEMES.map(function (x) { return '<option value="' + x[0] + '">' + esc(x[lang === 'ar' ? 1 : 2]) + '</option>'; }).join('');
   $('themeSel').value = current;
