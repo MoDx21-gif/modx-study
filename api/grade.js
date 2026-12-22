@@ -59,7 +59,7 @@ async function callGradeBackup(prompt, imageData, imageMime) {
 function getGeminiModels() {
   const env = (process.env.GEMINI_MODELS || process.env.GEMINI_MODEL || '')
     .split(',').map(m => m.trim()).filter(Boolean);
-  return env.length ? env : ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.0-flash'];
+  return env.length ? env : ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 }
 
 module.exports = async function handler(req, res) {
