@@ -20,7 +20,7 @@ function getGeminiKeys() {
 function getGeminiModels() {
   const env = (process.env.GEMINI_MODELS || process.env.GEMINI_MODEL || '')
     .split(',').map(m => m.trim()).filter(Boolean);
-  return env.length ? env : ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.0-flash'];
+  return env.length ? env : ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 }
 
 function extractJson(raw) {
@@ -391,6 +391,11 @@ ${schema}`;
             if (gRes.status === 401 || gRes.status === 403) { lastCode = 'no_key'; lastStatus = 500; continue; }
             if (gRes.status === 413) { lastCode = 'too_large'; lastStatus = 413; break outer; }
             if (gRes.status === 404) { continue; }
+            if (gRes.status === 400) {
+              // Retry same model without strict responseMimeType if payload rejected schema
+              lastCode = 'bad_output'; lastStatus = 502;
+              continue;
+            }
             lastCode = 'busy'; lastStatus = 503;
           } catch (e) {
             lastCode = 'busy'; lastStatus = 503;
