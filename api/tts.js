@@ -224,8 +224,10 @@ module.exports = async function handler(req, res) {
           : `انطق النص ده بصوت راجل مصري هادي وواضح ونقي ودافئ جداً (دكتور مودكس)، بلهجة مصرية طبيعية وإيقاع كلام إنساني مريح مع وقفات تنفس طبيعية، مش قراءة آلية خالص. لا تقرأ التعليمات، انطق النص فقط:\n${spokenText}`)
       : `Speak naturally like a warm, clear, engaging human professor with natural pauses and conversational flow. Speak only the text:\n${spokenText}`;
 
-    // Priority 1: Fish Audio FREE cloned voice (Dr. MoDx: a636baff6f564b809efb2b19f2e9c3b9)
-    const fishBuf = await callFishAudioTts(spokenText, gender);
+    // Priority 1 for Arabic: Gemini TTS (Charon / Leda) for crisp Egyptian pronunciation!
+    // Fish Audio runs first ONLY when explicitly forced via FISH_PRIORITY=true or for non-Arabic text.
+    const useFishFirst = process.env.FISH_PRIORITY === 'true' || !isArabic;
+    const fishBuf = useFishFirst ? await callFishAudioTts(spokenText, gender) : null;
     if (fishBuf) {
       if (isLectureMode) {
         return res.status(200).json({
@@ -277,6 +279,17 @@ module.exports = async function handler(req, res) {
       }
     }
 
+    if (!useFishFirst) {
+      const fishBackup = await callFishAudioTts(spokenText, gender);
+      if (fishBackup) {
+        if (isLectureMode) {
+          return res.status(200).json({ script: spokenText, audioUrl: 'data:audio/mpeg;base64,' + fishBackup.toString('base64') });
+        }
+        res.setHeader('Content-Type', 'audio/mpeg');
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(200).send(fishBackup);
+      }
+    }
     // Optional ElevenLabs failover if Gemini TTS hits quota
     const elBuf = await callElevenLabsTts(spokenText, gender);
     if (elBuf) {
