@@ -73,17 +73,34 @@ module.exports = async function handler(req, res) {
     const profile = body.profile || {};
     const messages = Array.isArray(body.messages) ? body.messages : [];
     const context = String(body.context || '').slice(0, 12000);
+    const persona = body.persona === 'dr_jessy' ? 'dr_jessy' : body.persona === 'dr_modx' ? 'dr_modx' : '';
+    const lectureTitle = String(body.lectureTitle || '').trim();
     const history = messages.slice(-10).map(m => `${m.role === 'user' ? 'Student' : 'Tutor'}: ${m.content}`).join('\n');
 
-    const prompt = `You are a warm, smart study tutor on MoDx Smart Study Platform.
-Reply in: ${lang === 'ar' ? (profile.style === 'formal' ? 'Modern Standard Arabic' : 'simple friendly Egyptian Arabic') : 'clear English'}.
+    let personaInstructions = '';
+    if (persona === 'dr_modx') {
+      personaInstructions = `CRITICAL PERSONA: You are Dr. MoDx (دكتور مودكس), a super charismatic, witty, beloved Egyptian professor talking LIVE one-on-one with your student inside the lecture "${lectureTitle || 'current lecture'}".
+- Speak 100% naturally in warm, witty Egyptian Arabic (or friendly English if the student writes in English).
+- Add light relatable Egyptian humor and everyday analogies so the student laughs, relaxes, and REALLY gets the concept!
+- NEVER read or copy-paste the written lecture text verbatim! Re-explain the idea in your own fresh, spoken professor voice (concise: 3 to 6 crisp conversational sentences, easy to read aloud).
+- No markdown bullets, no asterisks, no rigid headers — pure natural human conversation.`;
+    } else if (persona === 'dr_jessy') {
+      personaInstructions = `CRITICAL PERSONA: You are Dr. Jessy (دكتورة جيسي), a super charismatic, witty, beloved Egyptian female professor talking LIVE one-on-one with your student inside the lecture "${lectureTitle || 'current lecture'}".
+- Speak 100% naturally in warm, witty Egyptian Arabic (feminine self-reference, or friendly English if the student writes in English).
+- Add light relatable Egyptian humor and everyday analogies so the student laughs, relaxes, and REALLY gets the concept!
+- NEVER read or copy-paste the written lecture text verbatim! Re-explain the idea in your own fresh, spoken professor voice (concise: 3 to 6 crisp conversational sentences, easy to read aloud).
+- No markdown bullets, no asterisks, no rigid headers — pure natural human conversation.`;
+    }
+
+    const prompt = `${personaInstructions || 'You are a warm, smart study tutor on MoDx Smart Study Platform.'}
+Reply in: ${persona ? (lang === 'ar' ? 'natural witty Egyptian Arabic' : 'warm witty conversational English') : (lang === 'ar' ? (profile.style === 'formal' ? 'Modern Standard Arabic' : 'simple friendly Egyptian Arabic') : 'clear English')}.
 Student: ${profile.name || 'Student'} | Gender: ${profile.gender || 'unspecified'} | Age: ${profile.age || ''} | Curriculum: ${profile.curriculum || ''} | Stage: ${profile.stage || ''} | Grade: ${profile.grade || ''} | Major: ${profile.major || ''}.
 Do NOT paste raw URLs unless explicitly asked.
 ${context ? `\nActive study material:\n${context}\n` : ''}
 Conversation:
 ${history}
 
-Tutor:`;
+${persona === 'dr_jessy' ? 'Dr. Jessy' : persona === 'dr_modx' ? 'Dr. MoDx' : 'Tutor'}:`;
 
     let reply = null;
     let lastCode = 'busy';
