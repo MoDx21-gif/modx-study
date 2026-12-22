@@ -6,10 +6,54 @@ function sendErr(res, status, code) {
 }
 
 function getGeminiKeys() {
+  const ded = (process.env.GEMINI_KEY_GRADE || process.env.GEMINI_KEYS_GRADE || '').split(',').map(k => k.trim()).filter(Boolean);
   const multi = (process.env.GEMINI_API_KEYS || '').split(',').map(k => k.trim()).filter(Boolean);
-  if (multi.length) return multi;
   const single = (process.env.GEMINI_API_KEY || '').trim();
-  return single ? [single] : [];
+  const seen = new Set();
+  return [...ded, ...multi, ...(single ? [single] : [])].filter(k => {
+    if (!k || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+async function callGradeBackup(prompt, imageData, imageMime) {
+  const openaiKey = (process.env.OPENAI_API_KEY || '').trim();
+  if (openaiKey) {
+    try {
+      const content = [{ type: 'text', text: prompt }];
+      if (imageData) {
+        const clean = imageData.replace(/^data:[^;]+;base64,/, '');
+        content.push({ type: 'image_url', image_url: { url: `data:${imageMime || 'image/jpeg'};base64,${clean}` } });
+      }
+      const r = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${openaiKey}` },
+        body: JSON.stringify({ model: process.env.OPENAI_MODEL || 'gpt-4o-mini', temperature: 0.3, messages: [{ role: 'user', content }] })
+      });
+      if (r.ok) {
+        const d = await r.json();
+        const txt = d?.choices?.[0]?.message?.content;
+        if (txt && txt.trim()) return txt.trim();
+      }
+    } catch (e) {}
+  }
+  const groqKey = (process.env.GROQ_API_KEY || '').trim();
+  if (groqKey && !imageData) {
+    try {
+      const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${groqKey}` },
+        body: JSON.stringify({ model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile', temperature: 0.3, messages: [{ role: 'user', content: prompt }] })
+      });
+      if (r.ok) {
+        const d = await r.json();
+        const txt = d?.choices?.[0]?.message?.content;
+        if (txt && txt.trim()) return txt.trim();
+      }
+    } catch (e) {}
+  }
+  return null;
 }
 
 function getGeminiModels() {
@@ -24,7 +68,8 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return sendErr(res, 405, 'bad_request');
 
   const keys = getGeminiKeys();
-  if (!keys.length) return sendErr(res, 500, 'no_key');
+  const hasBackup = Boolean((process.env.OPENAI_API_KEY || '').trim() || (process.env.GROQ_API_KEY || '').trim());
+  if (!keys.length && !hasBackup) return sendErr(res, 500, 'no_key');
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
@@ -49,15 +94,15 @@ Check the student's work carefully (including handwritten image if attached):
 2. Praise what they did right.
 3. If there is ANY mistake, point out the EXACT step where they went wrong and explain why simply.
 4. Show the clean step-by-step model solution.`
-      : `أنت دكتور مصري شاطر ولطيف اسمك د. مودكس بتصحح حل الطالب ${studentName ? studentName : ''} في محاضرة "${lectureTitle}".
-السؤال: ${question}
-${formula ? `القانون / القاعدة المرتبطة: ${formula}\n` : ''}
-${studentAnswerText ? `إجابة الطالب المكتوبة: ${studentAnswerText}\n` : ''}
-راجع الحل بدقة جداً (ولو في صورة كشكول مرفقة اقرأ خط الطالب فيها خطوة بخطوة):
-1. ابدأ بالحكم الواضح: (صح بالكامل ✅ / صح جزئياً 🟡 / في غلطة محتاجة تتعدل ❌).
-2. امدح الجزء الصح اللي الطالب عمله عشان يتشجع.
-3. لو في أي غلطة — حتى لو إشارة أو وحدة قياس أو تعويض — حدد له مكانها بالظبط وقوله إزاي يتجنبها في الامتحان.
-4. اختم بالحل النموذجي مرتب وواضح خطوة بخطوة باللهجة المصرية السهلة.`;
+      : `ط£ظ†طھ ط¯ظƒطھظˆط± ظ…طµط±ظٹ ط´ط§ط·ط± ظˆظ„ط·ظٹظپ ط§ط³ظ…ظƒ ط¯. ظ…ظˆط¯ظƒط³ ط¨طھطµط­ط­ ط­ظ„ ط§ظ„ط·ط§ظ„ط¨ ${studentName ? studentName : ''} ظپظٹ ظ…ط­ط§ط¶ط±ط© "${lectureTitle}".
+ط§ظ„ط³ط¤ط§ظ„: ${question}
+${formula ? `ط§ظ„ظ‚ط§ظ†ظˆظ† / ط§ظ„ظ‚ط§ط¹ط¯ط© ط§ظ„ظ…ط±طھط¨ط·ط©: ${formula}\n` : ''}
+${studentAnswerText ? `ط¥ط¬ط§ط¨ط© ط§ظ„ط·ط§ظ„ط¨ ط§ظ„ظ…ظƒطھظˆط¨ط©: ${studentAnswerText}\n` : ''}
+ط±ط§ط¬ط¹ ط§ظ„ط­ظ„ ط¨ط¯ظ‚ط© ط¬ط¯ط§ظ‹ (ظˆظ„ظˆ ظپظٹ طµظˆط±ط© ظƒط´ظƒظˆظ„ ظ…ط±ظپظ‚ط© ط§ظ‚ط±ط£ ط®ط· ط§ظ„ط·ط§ظ„ط¨ ظپظٹظ‡ط§ ط®ط·ظˆط© ط¨ط®ط·ظˆط©):
+1. ط§ط¨ط¯ط£ ط¨ط§ظ„ط­ظƒظ… ط§ظ„ظˆط§ط¶ط­: (طµط­ ط¨ط§ظ„ظƒط§ظ…ظ„ âœ… / طµط­ ط¬ط²ط¦ظٹط§ظ‹ ًںں، / ظپظٹ ط؛ظ„ط·ط© ظ…ط­طھط§ط¬ط© طھطھط¹ط¯ظ„ â‌Œ).
+2. ط§ظ…ط¯ط­ ط§ظ„ط¬ط²ط، ط§ظ„طµط­ ط§ظ„ظ„ظٹ ط§ظ„ط·ط§ظ„ط¨ ط¹ظ…ظ„ظ‡ ط¹ط´ط§ظ† ظٹطھط´ط¬ط¹.
+3. ظ„ظˆ ظپظٹ ط£ظٹ ط؛ظ„ط·ط© â€” ط­طھظ‰ ظ„ظˆ ط¥ط´ط§ط±ط© ط£ظˆ ظˆط­ط¯ط© ظ‚ظٹط§ط³ ط£ظˆ طھط¹ظˆظٹط¶ â€” ط­ط¯ط¯ ظ„ظ‡ ظ…ظƒط§ظ†ظ‡ط§ ط¨ط§ظ„ط¸ط¨ط· ظˆظ‚ظˆظ„ظ‡ ط¥ط²ط§ظٹ ظٹطھط¬ظ†ط¨ظ‡ط§ ظپظٹ ط§ظ„ط§ظ…طھط­ط§ظ†.
+4. ط§ط®طھظ… ط¨ط§ظ„ط­ظ„ ط§ظ„ظ†ظ…ظˆط°ط¬ظٹ ظ…ط±طھط¨ ظˆظˆط§ط¶ط­ ط®ط·ظˆط© ط¨ط®ط·ظˆط© ط¨ط§ظ„ظ„ظ‡ط¬ط© ط§ظ„ظ…طµط±ظٹط© ط§ظ„ط³ظ‡ظ„ط©.`;
 
     const parts = [{ text: prompt }];
     if (imageData) {
@@ -95,6 +140,8 @@ ${studentAnswerText ? `إجابة الطالب المكتوبة: ${studentAnswer
         } catch (e) {}
       }
     }
+    const backupFeedback = await callGradeBackup(prompt, imageData, imageMime);
+    if (backupFeedback) return res.status(200).json({ feedback: backupFeedback });
     return sendErr(res, 503, 'busy');
   } catch (e) {
     return sendErr(res, 500, 'server');
