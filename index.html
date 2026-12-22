@@ -2607,6 +2607,41 @@ function drawVideoFrame() {
   if (!$('vidModal').hidden) vidRaf = requestAnimationFrame(drawVideoFrame);
 }
 
+function speakBrowser(text, opts) {
+  opts = opts || {};
+  try {
+    if (!window.speechSynthesis || !text) {
+      if (opts.onEnd) opts.onEnd();
+      return;
+    }
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(String(text).replace(/[*#_`>•]/g, ' ').slice(0, 1800));
+    var isAr = /[\u0600-\u06FF]/.test(text);
+    u.lang = isAr ? 'ar-EG' : 'en-US';
+    u.rate = Number(($('vidSpeed') && !$('vidModal').hidden) ? $('vidSpeed').value : 1) || 1;
+    var voices = (window.speechSynthesis.getVoices && window.speechSynthesis.getVoices()) || [];
+    var isF = (voice && voice.gender === 'female');
+    var langMatches = voices.filter(function (v) {
+      return isAr ? /^ar/i.test(v.lang || '') : /^en/i.test(v.lang || '');
+    });
+    if (langMatches.length) {
+      var pick = langMatches.find(function (v) {
+        var n = (v.name || '').toLowerCase();
+        return isF ? /female|woman|zira|salma|hoda|mariam|laila|sara|aria|samantha|victoria|google/.test(n) : /male|man|david|shakir|tarek|karim|mark|daniel/.test(n);
+      }) || langMatches.find(function (v) {
+        return isAr ? /eg/i.test(v.lang || '') : true;
+      }) || langMatches[0];
+      if (pick) u.voice = pick;
+    }
+    u.onend = function () { if (opts.onEnd) opts.onEnd(); };
+    u.onerror = function () { if (opts.onEnd) opts.onEnd(); };
+    window.speechSynthesis.resume();
+    window.speechSynthesis.speak(u);
+  } catch (e) {
+    if (opts.onEnd) opts.onEnd();
+  }
+}
+
 var vidRunId = 0;
 
 function splitSpeechChunks(text, firstMax, restMax) {
@@ -2652,7 +2687,12 @@ async function fetchFastTtsUrl(text, gender, rLang) {
       fast: true
     })
   });
-  if (!r.ok) throw new Error('tts_chunk_fail');
+  if (!r.ok) {
+    var errTxt = '';
+    try { errTxt = await r.text(); } catch (e) {}
+    console.warn('[MoDx TTS] status=' + r.status, errTxt.slice(0, 200));
+    throw new Error('tts_chunk_fail_' + r.status);
+  }
   var blob = await r.blob();
   return URL.createObjectURL(blob);
 }
@@ -2921,8 +2961,7 @@ async function speakDrReply(text) {
     if (myDrRun !== drVoiceRunId) return;
     if (!url) {
       if (i === 0) {
-        $('drAvatar').classList.remove('speaking');
-        speakBrowser(text);
+        speakBrowser(text, { onEnd: function () { if (myDrRun === drVoiceRunId && $('drAvatar')) $('drAvatar').classList.remove('speaking'); } });
       } else {
         playCh(i + 1);
       }
@@ -2941,8 +2980,11 @@ async function speakDrReply(text) {
       await drState.audio.play();
     } catch (e) {
       if (myDrRun !== drVoiceRunId) return;
-      $('drAvatar').classList.remove('speaking');
-      if (i === 0) speakBrowser(text);
+      if (i === 0) {
+        speakBrowser(text, { onEnd: function () { if (myDrRun === drVoiceRunId && $('drAvatar')) $('drAvatar').classList.remove('speaking'); } });
+      } else {
+        $('drAvatar').classList.remove('speaking');
+      }
     }
   }
   playCh(0);
