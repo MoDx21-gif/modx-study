@@ -6,10 +6,15 @@ function sendErr(res, status, code) {
 }
 
 function getGeminiKeys() {
+  const ded = (process.env.GEMINI_KEY_GENERATE || process.env.GEMINI_KEYS_GENERATE || '').split(',').map(k => k.trim()).filter(Boolean);
   const multi = (process.env.GEMINI_API_KEYS || '').split(',').map(k => k.trim()).filter(Boolean);
-  if (multi.length) return multi;
   const single = (process.env.GEMINI_API_KEY || '').trim();
-  return single ? [single] : [];
+  const seen = new Set();
+  return [...ded, ...multi, ...(single ? [single] : [])].filter(k => {
+    if (!k || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
 }
 
 function getGeminiModels() {
@@ -84,7 +89,7 @@ async function fetchMultiSources(query, lang) {
     // Wikipedia AR & EN — pull multiple related articles to cover book chapters
     ...langs.map(async (lg) => {
       try {
-        const sRes = await fetch(`https://${lg}.wikipedia.org/w/rest.php/v1/search/page?limit=4&q=${encodeURIComponent(q)}`, {
+        const sRes = await fetch(`https://${lg}.wikipedia.org/w/rest.php/v1/search/page?limit=5&q=${encodeURIComponent(q)}`, {
           headers: { 'User-Agent': 'MoDxSmartStudy/2.0' }
         });
         if (!sRes.ok) return;
@@ -109,7 +114,7 @@ async function fetchMultiSources(query, lang) {
     // OpenLibrary Books API — real textbooks & references (free, no key)
     (async () => {
       try {
-        const bRes = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=3`, {
+        const bRes = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=5`, {
           headers: { 'User-Agent': 'MoDxSmartStudy/2.0' }
         });
         if (!bRes.ok) return;
@@ -273,10 +278,11 @@ Return ONLY valid JSON:
       const qCount = levelCounts[difficulty] || quizCount;
       promptText = `You are a STRICT university/school exam writer on MoDx Smart Study Platform.
 Student profile: ${profileLine || 'student'}.
+IMPORTANT: The uploaded file(s) may be in Arabic, English, French, German, or ANY other language — read and understand them accurately in their original language, then produce the study review cleanly in ${lang === 'ar' ? 'Arabic (keeping technical English/foreign terms in parentheses where helpful)' : 'English'}.
 Output language: ${lang === 'ar' ? 'Arabic' : 'English'}.
 Exam style: ${styleDesc}.
 Target difficulty: ${diffGuide}
-EXACT number of questions to generate: ${qCount} (mix of MCQ with 4 sharp options and True/False — mostly MCQ for harder levels!).
+MANDATORY EXACT COUNT: You MUST return EXACTLY ${qCount} distinct questions inside the "quiz" array (DO NOT return only 2 or 3 questions — count them carefully from 1 to ${qCount}!). Mix MCQ (4 sharp options) and True/False (mostly MCQ for reasonable/genius levels!).
 
 CRITICAL EXAM INTEGRITY RULES:
 - EVERY SINGLE question MUST come STRICTLY and EXCLUSIVELY from the lecture content below ("${lectureTitle}").
@@ -300,6 +306,7 @@ Return ONLY valid JSON matching:
     } else if (mode === 'pdf' && files.length) {
       promptText = `You are an expert tutor and textbook author on MoDx Smart Study Platform.
 Student profile: ${profileLine || 'student'}.
+IMPORTANT: The uploaded file(s) may be in Arabic, English, French, German, or ANY other language — read and understand them accurately in their original language, then produce the study review cleanly in ${lang === 'ar' ? 'Arabic (keeping technical English/foreign terms in parentheses where helpful)' : 'English'}.
 Write in: ${styleDesc}. Output language: ${lang === 'ar' ? 'Arabic' : 'English'}.
 Subject / Book / Topic: "${query}".
 ${wiki.text ? `Additional reference excerpts (may be high-level):\n${wiki.text}\n` : ''}
@@ -321,7 +328,7 @@ ${schema}`;
       parts.push({ text: promptText });
       for (const f of files.slice(0, 12)) {
         if (f && f.text) {
-          parts.push({ text: `\n--- FILE: ${f.name || 'file'} ---\n${String(f.text).slice(0, 60000)}` });
+          parts.push({ text: `\n--- FILE: ${f.name || 'file'} ---\n${String(f.text).slice(0, 100000)}` });
         } else if (f && f.data) {
           hasBinaryPdf = true;
           const raw = String(f.data);
@@ -336,6 +343,7 @@ ${schema}`;
       wiki = await fetchMultiSources(profile.grade && query.split(/\s+/).length <= 2 ? `${query} ${profile.grade}` : query, lang);
       promptText = `You are an expert tutor on MoDx Smart Study Platform.
 Student profile: ${profileLine || 'student'}.
+IMPORTANT: The uploaded file(s) may be in Arabic, English, French, German, or ANY other language — read and understand them accurately in their original language, then produce the study review cleanly in ${lang === 'ar' ? 'Arabic (keeping technical English/foreign terms in parentheses where helpful)' : 'English'}.
 Write in: ${styleDesc}. Output language: ${lang === 'ar' ? 'Arabic' : 'English'}.
 Topic / Lesson: "${query}".
 ${wiki.text ? `Verified Wikipedia references:\n${wiki.text}\n` : ''}
@@ -348,7 +356,7 @@ ${schema}`;
       contents: [{ role: 'user', parts }],
       generationConfig: {
         temperature: 0.25,
-        maxOutputTokens: 7000,
+        maxOutputTokens: 8192,
         responseMimeType: 'application/json'
       }
     };
