@@ -279,6 +279,7 @@ ${spokenText}`);
     }
 
     const models = getTtsModels();
+    let lastTtsErr = '';
     const start = Math.floor(Math.random() * keys.length);
 
     for (const model of models) {
@@ -300,10 +301,17 @@ ${spokenText}`);
             },
             isFast ? 18000 : 28000
           );
-          if (!gRes.ok) continue;
+          if (!gRes.ok) {
+            const errBody = await gRes.text().catch(() => '');
+            lastTtsErr = `${model}:${gRes.status}:${errBody.slice(0, 120)}`;
+            continue;
+          }
           const d = await gRes.json();
           const b64 = d?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-          if (!b64) continue;
+          if (!b64) {
+            lastTtsErr = `${model}:empty_audio`;
+            continue;
+          }
           const wav = pcm16ToWav(Buffer.from(b64, 'base64'), 24000);
           if (isLectureMode) {
             return res.status(200).json({
@@ -312,6 +320,7 @@ ${spokenText}`);
             });
           }
           res.setHeader('Content-Type', 'audio/wav');
+          res.setHeader('X-TTS-Provider', `gemini:${voiceName}`);
           res.setHeader('Cache-Control', 'no-store');
           return res.status(200).send(wav);
         } catch (e) {}
@@ -343,7 +352,7 @@ ${spokenText}`);
       return res.status(200).send(elBuf);
     }
     if (isLectureMode) return res.status(200).json({ script: spokenText, audioUrl: null });
-    return res.status(503).json({ error: { code: 'tts_busy' } });
+    return res.status(503).json({ error: { code: 'tts_busy', detail: lastTtsErr || 'all_providers_failed' } });
   } catch (e) {
     return res.status(500).json({ error: { code: 'server' } });
   }
