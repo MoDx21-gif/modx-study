@@ -735,6 +735,10 @@ function apiError(code) { var e = new Error(code); e.code = code; return e; }
 function setBackend(down) { backendDown = down; renderStatus(); }
 async function api(path, body, opts) {
   opts = opts || {};
+  if (typeof opts === 'number') opts = { retries: 1 };
+  if (body && body.method === 'POST' && typeof body.body === 'string') {
+    try { body = JSON.parse(body.body); } catch (e) {}
+  }
   var retries = opts.retries === undefined ? 2 : opts.retries;
   for (var attempt = 0; ; attempt++) {
     var error, controller = null, timer = null;
@@ -2118,9 +2122,6 @@ async function startLectureExam(lecIdx, level) {
 
   try {
     var data = await api('/api/generate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
         mode: 'lecture_quiz',
         lang: review.lang || lang,
         lectureTitle: lec.title || ('Lecture ' + (lecIdx + 1)),
@@ -2128,8 +2129,7 @@ async function startLectureExam(lecIdx, level) {
         difficulty: level,
         quizCount: wantCount,
         profile: profile
-      })
-    }, 35000);
+      }, { retries: 2 });
     if (data && Array.isArray(data.quiz) && data.quiz.length) {
       if (!lecExamQuestions[lecIdx]) lecExamQuestions[lecIdx] = {};
       lecExamQuestions[lecIdx][level] = data.quiz;
@@ -2496,6 +2496,10 @@ function drawVideoFrame() {
     playing = !vidAudio.paused;
     $('vidSeek').value = String(pct * 100);
     $('vidTime').textContent = fmtTime(vidAudio.currentTime) + ' / ' + fmtTime(vidAudio.duration);
+  } else if (vidState.startedAt) {
+    var elapsed = (Date.now() - vidState.startedAt) / 1000;
+    pct = Math.min(0.98, (elapsed % 30) / 30);
+    playing = Boolean(vidState.script);
   }
 
   var slides = vidState.slides.length ? vidState.slides : [{ badge: '', title: '', bullets: [], tip: '' }];
@@ -2612,7 +2616,7 @@ async function openVideoLecture(lecIdx) {
   closeVideoModal();
   var isF = voice.gender === 'female';
   var docName = lang === 'ar' ? (isF ? 'د. جيسي' : 'د. مودكس') : (isF ? 'Dr. Jessy' : 'Dr. MoDx');
-  vidState = { lec: lec, idx: lecIdx, script: '', slides: buildVideoSlides(lec), isFemale: isF };
+  vidState = { lec: lec, idx: lecIdx, script: '', slides: buildVideoSlides(lec), isFemale: isF, startedAt: Date.now() };
   $('vidModalTitle').textContent = (lang === 'ar' ? '🎬 فيديو شرح: ' : '🎬 Video: ') + (lec.title || '');
   $('vidSpeakerLabel').textContent = (lang === 'ar' ? 'بصوت ' : 'Voiced by ') + docName;
   $('vidStatus').textContent = lang === 'ar' ? ('جاري تجهيز فيديو الشرح بصوت ' + docName + '...') : 'Generating video explanation...';
@@ -2672,9 +2676,15 @@ async function openVideoLecture(lecIdx) {
 $('vidClose').addEventListener('click', closeVideoModal);
 $('vidModal').addEventListener('click', function (e) { if (e.target === this) closeVideoModal(); });
 $('vidPlayBtn').addEventListener('click', function () {
-  if (!vidAudio) { if (vidState.script) speakBrowser(vidState.script); return; }
-  if (vidAudio.paused) vidAudio.play().catch(function () {});
-  else vidAudio.pause();
+  if (!vidAudio) {
+    if (vidState.script) speakBrowser(vidState.script);
+    return;
+  }
+  if (vidAudio.paused) {
+    vidAudio.play().catch(function () { if (vidState.script) speakBrowser(vidState.script); });
+  } else {
+    vidAudio.pause();
+  }
 });
 $('vidBack').addEventListener('click', function () {
   if (vidAudio) vidAudio.currentTime = Math.max(0, vidAudio.currentTime - 10);
@@ -2787,17 +2797,13 @@ async function sendDrMsg(text) {
   ].filter(Boolean).join('\n');
   try {
     var data = await api('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
         persona: info.persona,
         lectureTitle: lec.title || '',
         lang: review.lang || lang,
         profile: profile,
         context: lecCtx,
         messages: drState.msgs.filter(function (m, idx) { return !(idx === 0 && m.role === 'assistant'); }).slice(-10)
-      })
-    }, 30000);
+      }, { retries: 2 });
     var reply = (data && data.reply) ? data.reply : (lang === 'ar' ? 'معلش حصل تعليق بسيط، قول سؤالك تاني!' : 'Oops, slight hiccup — ask me again!');
     drState.msgs.push({ role: 'assistant', content: reply });
     drState.busy = false;
@@ -3025,9 +3031,6 @@ async function openLockedLectureExam(lecIdx, level, isFinal) {
 
   try {
     var data = await api('/api/generate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
         mode: 'lecture_quiz',
         lang: review.lang || lang,
         lectureTitle: sourceTitle,
@@ -3035,8 +3038,7 @@ async function openLockedLectureExam(lecIdx, level, isFinal) {
         difficulty: lockExam.level,
         quizCount: wantCount,
         profile: profile
-      })
-    }, 35000);
+      }, { retries: 2 });
     if (data && Array.isArray(data.quiz) && data.quiz.length) {
       lockExam.questions = data.quiz;
     } else throw new Error('empty');
@@ -3136,15 +3138,11 @@ async function openEssayPractice(lecIdx) {
 
   try {
     var data = await api('/api/generate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
         mode: 'essay_practice',
         lang: review.lang || lang,
         lectureTitle: lec.title || '',
         lectureText: lectureSpeech(lec)
-      })
-    }, 30000);
+      }, { retries: 2 });
     essayCtx.formula = data.formulaExplain || '';
     essayCtx.problems = Array.isArray(data.problems) ? data.problems : [];
   } catch (e) {
@@ -3191,9 +3189,6 @@ document.addEventListener('click', async function (ev) {
     try {
       var lec = review.lectures[essayCtx.lecIdx];
       var res = await api('/api/grade', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
           lang: review.lang || lang,
           lectureTitle: lec ? lec.title : '',
           formula: essayCtx.formula,
@@ -3202,8 +3197,7 @@ document.addEventListener('click', async function (ev) {
           imageData: imageData,
           imageMime: imageMime,
           studentName: profile.name || ''
-        })
-      }, 35000);
+        }, { retries: 2 });
       fbEl.innerHTML = '<div class="grade-box" dir="auto">' + esc(res.feedback || '') + '</div>';
     } catch (e) {
       fbEl.innerHTML = '<p class="note err">' + (lang === 'ar' ? 'تعذر التصحيح حالياً، جرب تاني بعد ثواني.' : 'Could not grade right now.') + '</p>';
