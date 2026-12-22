@@ -2483,11 +2483,37 @@ function drawVideoFrame() {
   var onAcc = cs.getPropertyValue('--on').trim() || '#09090b';
   var solid = cs.getPropertyValue('--solid').trim() || '#16161a';
 
+  var now = Date.now();
+  var t = now / 1000;
   var g = ctx.createLinearGradient(0, 0, W, H);
   g.addColorStop(0, bg);
   g.addColorStop(1, bg2);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
+
+  // Subtle animated ambient glow orbs
+  ctx.save();
+  ctx.globalAlpha = 0.14;
+  ctx.fillStyle = accent;
+  var ox1 = W * 0.18 + Math.sin(t * 0.7) * 42;
+  var oy1 = H * 0.22 + Math.cos(t * 0.5) * 26;
+  ctx.beginPath(); ctx.arc(ox1, oy1, 130, 0, Math.PI * 2); ctx.fill();
+  var ox2 = W * 0.84 + Math.cos(t * 0.6) * 38;
+  var oy2 = H * 0.76 + Math.sin(t * 0.8) * 24;
+  ctx.beginPath(); ctx.arc(ox2, oy2, 110, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  // Subtle animated dot grid
+  ctx.save();
+  ctx.globalAlpha = 0.08;
+  ctx.fillStyle = txt;
+  var gxShift = (t * 8) % 44;
+  for (var gx = -22 + gxShift; gx < W + 22; gx += 44) {
+    for (var gy = 20; gy < H; gy += 44) {
+      ctx.fillRect(gx, gy, 2, 2);
+    }
+  }
+  ctx.restore();
 
   var pct = 0;
   var playing = false;
@@ -2501,100 +2527,180 @@ function drawVideoFrame() {
     var estChunkDur = vidAudio.duration;
     $('vidTime').textContent = fmtTime(curCh * estChunkDur + vidAudio.currentTime) + ' / ' + fmtTime(totalCh * estChunkDur);
   } else if (vidState.startedAt) {
-    var elapsed = (Date.now() - vidState.startedAt) / 1000;
-    pct = Math.min(0.98, (elapsed % 30) / 30);
+    var elapsed = (now - vidState.startedAt) / 1000;
+    pct = Math.min(0.98, (elapsed % 32) / 32);
     playing = Boolean(vidState.script);
   }
 
   var slides = vidState.slides.length ? vidState.slides : [{ badge: '', title: '', bullets: [], tip: '' }];
-  var sIdx = Math.min(slides.length - 1, Math.floor(pct * slides.length));
+  var sFloat = pct * slides.length;
+  var sIdx = Math.min(slides.length - 1, Math.floor(sFloat));
+  var slideLocal = sFloat - sIdx; // 0..1 inside current slide
   var sl = slides[sIdx];
 
-  // Top progress bar
-  ctx.fillStyle = 'rgba(128,128,128,.25)';
-  ctx.fillRect(36, 26, W - 72, 6);
-  ctx.fillStyle = accent;
-  ctx.fillRect(36, 26, (W - 72) * pct, 6);
+  // Smooth slide transition animation when changing slide
+  if (vidState.lastSlideIdx !== sIdx) {
+    vidState.lastSlideIdx = sIdx;
+    vidState.slideEnterAt = now;
+  }
+  var enterAge = Math.min(1, (now - (vidState.slideEnterAt || now)) / 520);
+  var ease = 1 - Math.pow(1 - enterAge, 3); // easeOutCubic
+  var slideOffsetY = (1 - ease) * 26;
 
-  // Slide card
+  // Top glowing progress bar
+  ctx.fillStyle = 'rgba(128,128,128,.22)';
+  ctx.beginPath();
+  ctx.roundRect ? ctx.roundRect(36, 22, W - 72, 8, 4) : ctx.rect(36, 22, W - 72, 8);
+  ctx.fill();
+  ctx.fillStyle = accent;
+  ctx.beginPath();
+  ctx.roundRect ? ctx.roundRect(36, 22, Math.max(10, (W - 72) * pct), 8, 4) : ctx.rect(36, 22, Math.max(10, (W - 72) * pct), 8);
+  ctx.fill();
+  // Moving playhead dot
+  ctx.beginPath();
+  ctx.arc(36 + (W - 72) * pct, 26, 7, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Animated slide card
+  ctx.save();
+  ctx.globalAlpha = 0.25 + 0.75 * ease;
+  ctx.translate(0, slideOffsetY);
+
   ctx.fillStyle = solid;
   ctx.strokeStyle = accent;
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.roundRect ? ctx.roundRect(36, 52, W - 72, 355, 22) : ctx.rect(36, 52, W - 72, 355);
+  ctx.roundRect ? ctx.roundRect(36, 48, W - 72, 358, 24) : ctx.rect(36, 48, W - 72, 358);
   ctx.fill();
   ctx.stroke();
 
-  // Badge pill
+  // Top accent ribbon inside card
+  ctx.fillStyle = accent;
+  ctx.globalAlpha = (0.25 + 0.75 * ease) * 0.9;
+  ctx.beginPath();
+  ctx.roundRect ? ctx.roundRect(36, 48, W - 72, 6, [24, 24, 0, 0]) : ctx.rect(36, 48, W - 72, 6);
+  ctx.fill();
+  ctx.globalAlpha = 0.25 + 0.75 * ease;
+
   var isRtl = (review && review.lang === 'ar') || lang === 'ar';
   ctx.direction = isRtl ? 'rtl' : 'ltr';
   ctx.textAlign = isRtl ? 'right' : 'left';
-  var xPad = isRtl ? W - 74 : 74;
+  var xPad = isRtl ? W - 76 : 76;
 
+  // Animated Badge pill
+  var badgeText = sl.badge || (lang === 'ar' ? ('شريحة ' + (sIdx + 1)) : ('Slide ' + (sIdx + 1)));
+  ctx.font = 'bold 18px Cairo, Inter, sans-serif';
+  var bw = Math.min(260, ctx.measureText(badgeText).width + 32);
+  var bx = isRtl ? (W - 76 - bw) : 76;
   ctx.fillStyle = accent;
-  ctx.font = 'bold 20px Cairo, Inter, sans-serif';
-  ctx.fillText(sl.badge || '', xPad, 96);
+  ctx.globalAlpha = (0.25 + 0.75 * ease) * 0.16;
+  ctx.beginPath();
+  ctx.roundRect ? ctx.roundRect(bx, 72, bw, 32, 16) : ctx.rect(bx, 72, bw, 32);
+  ctx.fill();
+  ctx.globalAlpha = 0.25 + 0.75 * ease;
+  ctx.fillStyle = accent;
+  ctx.textAlign = 'center';
+  ctx.fillText(badgeText, bx + bw / 2, 94);
 
   // Title
+  ctx.textAlign = isRtl ? 'right' : 'left';
   ctx.fillStyle = txt;
-  ctx.font = '800 34px Cairo, Inter, sans-serif';
-  var tLines = wrapCanvasText(ctx, sl.title, W - 240, 2);
+  ctx.font = '800 32px Cairo, Inter, sans-serif';
+  var tLines = wrapCanvasText(ctx, sl.title, W - 260, 2);
   var cy = 148;
-  tLines.forEach(function (ln) { ctx.fillText(ln, xPad, cy); cy += 44; });
+  tLines.forEach(function (ln) { ctx.fillText(ln, xPad, cy); cy += 42; });
 
-  // Bullets
-  ctx.font = '600 22px Cairo, Inter, sans-serif';
-  ctx.fillStyle = txt;
-  cy += 16;
-  (sl.bullets || []).forEach(function (b) {
-    var bLines = wrapCanvasText(ctx, '• ' + b, W - 240, 2);
+  // Staggered animated bullets reveal!
+  ctx.font = '600 21px Cairo, Inter, sans-serif';
+  cy += 14;
+  var bullets = sl.bullets || [];
+  bullets.forEach(function (b, bIdx) {
+    var bStart = bIdx * 0.14;
+    var bProg = Math.max(0, Math.min(1, (slideLocal - bStart + 0.08) / 0.22));
+    var bEase = 1 - Math.pow(1 - bProg, 3);
+    if (bProg <= 0.01) return;
+    ctx.save();
+    ctx.globalAlpha = (0.25 + 0.75 * ease) * bEase;
+    var bxShift = (isRtl ? -1 : 1) * (1 - bEase) * 22;
+    ctx.translate(bxShift, 0);
+    var bLines = wrapCanvasText(ctx, '• ' + b, W - 250, 2);
     bLines.forEach(function (ln) {
-      if (cy < 355) { ctx.fillText(ln, xPad, cy); cy += 30; }
+      if (cy < 350) {
+        ctx.fillStyle = bIdx === Math.floor(slideLocal * Math.max(1, bullets.length)) ? accent : txt;
+        ctx.fillText(ln, xPad, cy);
+        cy += 29;
+      }
     });
     cy += 8;
+    ctx.restore();
   });
 
-  // Animated Doctor Avatar on corner
-  var avX = isRtl ? 105 : W - 105, avY = 128;
-  var pulseR = playing ? (42 + Math.sin(Date.now() / 140) * 6) : 38;
+  // Animated Doctor Avatar with dual pulsing rings + 7-bar reactive equalizer
+  var avX = isRtl ? 112 : W - 112, avY = 126;
+  var wave1 = playing ? (46 + Math.sin(t * 7.5) * 7) : (41 + Math.sin(t * 2) * 2);
+  var wave2 = playing ? (56 + Math.cos(t * 5.2) * 6) : 0;
+  if (wave2 > 0) {
+    ctx.save();
+    ctx.strokeStyle = accent;
+    ctx.globalAlpha = 0.18;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(avX, avY, wave2, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.save();
   ctx.strokeStyle = accent;
-  ctx.globalAlpha = playing ? 0.45 : 0.2;
+  ctx.globalAlpha = playing ? 0.55 : 0.22;
   ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.arc(avX, avY, pulseR, 0, Math.PI * 2); ctx.stroke();
-  ctx.globalAlpha = 1;
+  ctx.beginPath(); ctx.arc(avX, avY, wave1, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
   ctx.fillStyle = accent;
-  ctx.beginPath(); ctx.arc(avX, avY, 34, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(avX, avY, 35, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = onAcc;
   ctx.textAlign = 'center';
   ctx.font = 'bold 28px Cairo, Arial, sans-serif';
   ctx.fillText(vidState.isFemale ? 'ج' : 'م', avX, avY + 10);
-  // Animated Equalizer Waveform Bars beside Doctor Avatar
-  var eqBaseX = isRtl ? avX - 66 : avX + 44;
-  for (var eb = 0; eb < 5; eb++) {
-    var bh = playing ? (10 + Math.abs(Math.sin(Date.now() / 130 + eb * 0.9)) * 26) : 6;
+
+  // 7-bar smooth equalizer under avatar
+  var eqStart = avX - 28;
+  for (var eb = 0; eb < 7; eb++) {
+    var bh = playing ? (6 + Math.abs(Math.sin(t * 9 + eb * 0.85)) * 24) : 4;
     ctx.fillStyle = accent;
-    ctx.fillRect(eqBaseX + (eb * 9 * (isRtl ? -1 : 1)), avY + 12 - bh, 5, bh);
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(eqStart + eb * 9, avY + 62 - bh, 5, bh, 2) : ctx.rect(eqStart + eb * 9, avY + 62 - bh, 5, bh);
+    ctx.fill();
   }
 
-  // Footer tip inside card
-  ctx.fillStyle = accent;
-  ctx.textAlign = 'center';
-  ctx.font = 'bold 20px Cairo, Inter, sans-serif';
-  ctx.fillText(sl.tip || '', W / 2, 386);
+  // Footer tip pill inside card
+  if (sl.tip) {
+    ctx.fillStyle = accent;
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 19px Cairo, Inter, sans-serif';
+    ctx.fillText(sl.tip, W / 2, 386);
+  }
+  ctx.restore();
 
-  // Live Subtitle Strip at bottom
+  // Live Subtitle Strip at bottom with active word highlight
   var words = (vidState.script || '').split(/\s+/).filter(Boolean);
   var wIdx = words.length ? Math.floor(pct * words.length) : 0;
   var subStart = Math.max(0, wIdx - 5);
-  var subText = words.slice(subStart, subStart + 12).join(' ');
-  ctx.fillStyle = 'rgba(0,0,0,.62)';
+  var subWords = words.slice(subStart, subStart + 11);
+  ctx.fillStyle = 'rgba(0,0,0,.68)';
+  ctx.strokeStyle = 'rgba(255,255,255,.12)';
+  ctx.lineWidth = 1.2;
   ctx.beginPath();
-  ctx.roundRect ? ctx.roundRect(36, 424, W - 72, 74, 14) : ctx.rect(36, 424, W - 72, 74);
+  ctx.roundRect ? ctx.roundRect(36, 422, W - 72, 74, 16) : ctx.rect(36, 422, W - 72, 74);
   ctx.fill();
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 22px Cairo, Inter, sans-serif';
+  ctx.stroke();
+
   ctx.textAlign = 'center';
-  ctx.fillText(subText || (lang === 'ar' ? 'جاري تجهيز شرح المحاضرة بالمصري...' : 'Preparing lecture explanation...'), W / 2, 469);
+  ctx.font = 'bold 21px Cairo, Inter, sans-serif';
+  if (subWords.length) {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(subWords.join(' '), W / 2, 467);
+  } else {
+    ctx.fillStyle = 'rgba(255,255,255,.8)';
+    ctx.fillText(lang === 'ar' ? 'جاري تجهيز شرح واضح ومبسّط...' : 'Preparing clear explanation...', W / 2, 467);
+  }
 
   // Corner Watermark: المصمم MoDx
   ctx.fillStyle = muted;
@@ -2748,25 +2854,28 @@ function playVideoChunk(cIdx, runId) {
       playVideoChunk(cIdx + 1, runId);
       return;
     }
-    if (vidAudio) { try { vidAudio.pause(); } catch (e) {} }
-    vidAudio = new Audio(url);
+    if (!vidAudio) vidAudio = new Audio();
+    try { vidAudio.pause(); } catch (e) {}
+    vidAudio.src = url;
+    vidAudio.currentTime = 0;
     vidAudio.playbackRate = Number($('vidSpeed').value) || 1;
-    vidAudio.addEventListener('play', function () {
+    vidAudio.onplay = function () {
       if (runId !== vidRunId) return;
       $('vidPlayBtn').textContent = '⏸ إيقاف';
       $('vidStatus').textContent = lang === 'ar' ? 'استمتع بالشرح! تقدر تقدم أو ترجع براحتك 🎬' : 'Enjoy the lecture! Use controls to seek 🎬';
-    });
-    vidAudio.addEventListener('pause', function () {
+    };
+    vidAudio.onpause = function () {
       if (runId !== vidRunId) return;
       if (!vidAudio || !vidAudio.ended) $('vidPlayBtn').textContent = '▶ تشغيل';
-    });
-    vidAudio.addEventListener('ended', function () {
+    };
+    vidAudio.onended = function () {
       if (runId !== vidRunId) return;
       playVideoChunk(cIdx + 1, runId);
-    });
+    };
     vidAudio.play().catch(function () {
       if (runId !== vidRunId) return;
-      $('vidPlayBtn').textContent = '▶ تشغيل';
+      $('vidPlayBtn').textContent = '▶ اضغط لتشغيل الصوت';
+      $('vidStatus').textContent = lang === 'ar' ? 'المتصفح أوقف التشغيل التلقائي — اضغط تشغيل لسماع الصوت' : 'Autoplay blocked — click play to hear audio';
     });
   }).catch(function () {
     if (runId !== vidRunId) return;
@@ -2790,6 +2899,8 @@ async function openVideoLecture(lecIdx) {
   var vGender = isF ? 'female' : 'male';
   var rLang = review.lang || lang;
   var docName = lang === 'ar' ? (isF ? 'د. جيسي' : 'د. مودكس') : (isF ? 'Dr. Jessy' : 'Dr. MoDx');
+  vidAudio = new Audio();
+  vidAudio.muted = false;
   vidState = {
     lec: lec, idx: lecIdx, script: '', slides: buildVideoSlides(lec),
     isFemale: isF, voiceGender: vGender, reviewLang: rLang,
@@ -2858,7 +2969,7 @@ async function openVideoLecture(lecIdx) {
 $('vidClose').addEventListener('click', closeVideoModal);
 $('vidModal').addEventListener('click', function (e) { if (e.target === this) closeVideoModal(); });
 $('vidPlayBtn').addEventListener('click', function () {
-  if (!vidAudio) {
+  if (!vidAudio || !vidAudio.src) {
     if (vidState.chunks && vidState.chunks.length) {
       playVideoChunk(vidState.chunkIdx || 0, vidRunId);
     } else if (vidState.script) {
