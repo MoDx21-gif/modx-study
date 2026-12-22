@@ -213,7 +213,7 @@ html[dir="ltr"] .book-page{border-radius:24px 16px 16px 24px;box-shadow:inset 12
       <select id="themeSel" data-ta="theme"></select>
       <button class="btn" id="modeBtn" type="button" data-ta="lightDark">🌓</button>
       <button class="btn" id="randomBtn" type="button" data-ta="randomTheme">🎲</button>
-      <button class="btn acct-btn" id="acctBtn" type="button">👤 تسجيل الدخول</button>
+      <span class="streak-pill" id="headerStreakPill">🔥 1 يوم</span><button class="btn acct-btn" id="acctBtn" type="button">👤 تسجيل الدخول</button>
       <button class="btn" id="langBtn" type="button"></button>
     </div>
   </header>
@@ -239,6 +239,12 @@ html[dir="ltr"] .book-page{border-radius:24px 16px 16px 24px;box-shadow:inset 12
           <label class="f" id="wMajor"><span data-t="major"></span><input type="text" id="major" list="majors" maxlength="100"><datalist id="majors"></datalist></label>
           <label class="f" id="wCourse"><span data-t="course"></span><input type="text" id="course" maxlength="120" data-tp="coursePh"></label>
           <label class="f"><span data-t="style"></span><select id="style"></select></label>
+          <div class="f"><span>🎙️ صوت الشرح والفيديو والدكتور</span>
+            <div class="row" style="margin-top:4px">
+              <button class="btn" type="button" data-voice="male">👨 د. مودكس</button>
+              <button class="btn" type="button" data-voice="female">👩 د. جيسي</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -249,31 +255,13 @@ html[dir="ltr"] .book-page{border-radius:24px 16px 16px 24px;box-shadow:inset 12
           <strong data-t="dropTitle"></strong><br><span class="muted" data-t="dropHint"></span>
         </label>
         <div class="voice-rec-bar">
-          <button type="button" class="btn" id="recVoiceBtn">🎙️ سجّل فويس شرح (لو معندكش PDF أو صور)</button>
-          <span class="muted" id="recVoiceStatus"></span>
+          <label class="btn" style="cursor:pointer">🎧 ارفع فويس متسجل (MP3 / WAV / M4A / OGG)<input type="file" id="audioUploadInput" accept="audio/*,.mp3,.wav,.m4a,.ogg,.webm,.aac" multiple style="display:none"></label>
+          <span class="muted">أو صور كشكول أو كتب PDF كاملة (لحد 20MB للملف)</span>
         </div>
         <ul class="files" id="fileList"></ul>
         <label class="f"><span data-t="lesson"></span><input type="text" id="query" maxlength="150" data-tp="lessonPh"></label>
         <p class="muted" data-t="privacy"></p>
-        <div class="grid">
-          <label class="f"><span data-t="quizCountLbl"></span>
-            <select id="quizCount">
-              <option value="5">5</option>
-              <option value="10" selected>10</option>
-              <option value="15">15</option>
-              <option value="20">20</option>
-              <option value="30">30</option>
-            </select>
-          </label>
-          <label class="f"><span data-t="diffLbl"></span>
-            <select id="quizDiff">
-              <option value="easy" data-t="diffEasy"></option>
-              <option value="medium" selected data-t="diffMed"></option>
-              <option value="hard" data-t="diffHard"></option>
-              <option value="genius" data-t="diffGenius"></option>
-            </select>
-          </label>
-        </div>
+
         <button class="btn primary" type="button" id="goBtn" data-t="generate"></button>
         <div id="progress" hidden aria-live="polite">
           <div class="bar busy"><i id="progressFill"></i></div>
@@ -282,15 +270,7 @@ html[dir="ltr"] .book-page{border-radius:24px 16px 16px 24px;box-shadow:inset 12
         <div id="genMsg" aria-live="polite"></div>
       </div>
 
-      <div class="glass">
-        <h2 data-t="voice"></h2>
-        <div class="row">
-          <button class="btn" type="button" data-voice="male" data-t="voiceMale"></button>
-          <button class="btn" type="button" data-voice="female" data-t="voiceFemale"></button>
-          <label class="f grow"><span data-t="speed"></span> <span id="rateVal" dir="ltr"></span><br><input type="range" id="rate" min="0.8" max="1.35" step="0.05" style="width:100%"></label>
-          <button class="btn" type="button" id="welcomeBtn" data-listen="welcome"></button>
-        </div>
-      </div>
+
     </section>
 
     <section class="view stack" id="view-lectures">
@@ -834,13 +814,13 @@ async function prepareFile(file) {
     var lib = await loadPdfJs();
     var task = lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false });
     var doc = await task.promise;
-    var text = '', empty = 0, pages = Math.min(doc.numPages, 80);
+    var text = '', empty = 0, pages = Math.min(doc.numPages, 200);
     for (var i = 1; i <= pages; i++) {
       var content = await (await doc.getPage(i)).getTextContent();
       var line = content.items.map(function (x) { return x.str + (x.hasEOL ? '\n' : ' '); }).join('').trim();
       if (line.length < 30) empty++;
       text += line + '\n';
-      if (text.length > 60000) break;
+      if (text.length > 100000) break;
     }
     var truncated = text.length > 60000 || doc.numPages > 80;
     try { task.destroy(); } catch (e) { /* older builds */ }
@@ -849,7 +829,7 @@ async function prepareFile(file) {
     var garbled = shaped > text.length * 0.3 || broken > text.length * 0.05;
     text = text.normalize('NFKC').trim();
     if (!garbled && text.length >= 200 && empty <= pages * 0.4) {
-      item.text = text.slice(0, 60000);
+      item.text = text.slice(0, 100000);
       item.truncated = truncated;
       item.size = new Blob([item.text]).size;
       return item;
@@ -1040,7 +1020,7 @@ function addFiles(list) {
     var isImg = /^image\//.test(f.type) || /\.(png|jpe?g|webp|gif|bmp)$/i.test(f.name);
     var isAud = /^audio\//.test(f.type) || /\.(mp3|wav|m4a|ogg|webm|aac)$/i.test(f.name);
     if (!isPdf && !isImg && !isAud) return notes.push({ error: true, text: (lang === 'ar' ? 'الملف ده مش PDF ولا صورة ولا فويس: ' : 'Unsupported file: ') + f.name });
-    if (f.size > 3 * 1024 * 1024) return notes.push({ error: true, text: t('bigFile', { n: f.name }) });
+    if (f.size > 20 * 1024 * 1024) return notes.push({ error: true, text: t('bigFile', { n: f.name }) });
     if (files.some(function (x) { return x.name === f.name && x.size === f.size; })) return;
     if (files.length >= 12) { if (!notes.some(function (n) { return n.text === t('tooMany'); })) notes.push({ error: true, text: t('tooMany') }); return; }
     files.push(f);
@@ -1235,7 +1215,13 @@ function renderLectures() {
       '<button type="button" class="btn" data-goto="' + (i - 1) + '"' + (i <= 0 ? ' disabled' : '') + '>' + esc(t('prevLesson')) + '</button>' +
       (lq.length ? '<button type="button" class="btn primary" data-open-lq="' + i + '">' + esc(t('takeLessonExam', { x: i + 1 })) + '</button>' : '') +
       (i >= lecs.length - 1
-        ? '<button type="button" class="btn primary big-final-cta" data-start-final-exam="1">' + (lang === 'ar' ? ('🚀 يلا على الاختبار الشامل يا ' + ((profile.name || '').trim().split(/\s+/)[0] || 'بطل') + ' (مستوى الدحيح!)') : '🚀 Start Final Genius Exam!') + '</button>'
+        ? '<div class="victory-card" style="width:100%;margin-top:12px">' +
+            '<h4>' + (lang === 'ar' ? ('🎉 أنت كده خلصت يا ' + (profile.gender === 'female' ? 'بطلة' : 'بطل') + '!') : '🎉 You finished all lessons, champion!') + '</h4>' +
+            '<p class="muted">' + (lang === 'ar' ? 'عندك ملف مراجعة نهائية من عندك تحب نراجعه سوا قبل الاختبار الشامل؟' : 'Do you have your own revision file to review before the final exam?') + '</p>' +
+            '<div class="row" style="justify-content:center;margin-top:10px">' +
+              '<button type="button" class="btn" id="uploadRevFileBtn">' + (lang === 'ar' ? '📤 أيوه، هرفع ملف مراجعة' : '📤 Yes, upload revision file') + '</button>' +
+              '<button type="button" class="btn primary" data-start-final-exam="1">' + (lang === 'ar' ? '🚀 لأ، يلا على الاختبار الشامل' : '🚀 No, start Final Exam') + '</button>' +
+            '</div></div>'
         : '<button type="button" class="btn" data-goto="' + (i + 1) + '">' + esc(t('nextLesson')) + '</button>') +
       '</div>';
 
@@ -1248,7 +1234,7 @@ function renderLectures() {
       '<button type="button" class="btn royal-cta" data-open-video="' + i + '">' + (lang === 'ar' ? '🎬 فيديو شرح المحاضرة' : '🎬 Video Lecture') + '</button>' +
       '<button type="button" class="btn royal-cta" data-talk-dr="' + i + '">' + (lang === 'ar' ? ('🎙️ اتكلم مع ' + (voice.gender === 'female' ? 'د. جيسي' : 'د. مودكس')) : ('🎙️ Talk to ' + (voice.gender === 'female' ? 'Dr. Jessy' : 'Dr. MoDx'))) + '</button>' +
       '<button type="button" class="btn" data-open-essay="' + i + '">' + (lang === 'ar' ? '✍️ مقالي وقوانين + ارفع حلك' : '✍️ Essay & Upload Solution') + '</button>' + '<button type="button" class="btn" data-listen="lecture" data-i="' + i + '">' + esc(t('listen')) + '</button>' +
-      '<button type="button" class="btn" data-done="' + i + '" aria-pressed="' + done + '">' + (done ? '✓ ' + esc(t('done')) : esc(t('markDone'))) + '</button>' +
+      (done ? '<span class="sync-pill" style="border-color:var(--ok);color:var(--ok);font-weight:700">✓ مكتملة تلقائياً</span>' : '') +
       '</div>' +
       '<details class="glass" style="margin-top:12px;padding:10px 12px" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '">' +
         '<summary style="cursor:pointer;font-weight:700">' + (lang === 'ar' ? '📝 ملاحظاتي الشخصية على المحاضرة (بتتحفظ تلقائي)' : '📝 My Personal Notes (auto-saved)') + '</summary>' +
@@ -1915,7 +1901,7 @@ $('chatForm').addEventListener('submit', function (e) {
   sendChat(value);
 });
 $('micBtn').addEventListener('click', toggleMic);
-$('rate').addEventListener('input', function () {
+if ($('rate')) $('rate').addEventListener('input', function () {
   voice.rate = Math.min(1.35, Math.max(0.8, Number(this.value) || 1));
   $('rateVal').textContent = voice.rate.toFixed(2) + 'x';
   if (audio) audio.playbackRate = voice.rate;
@@ -2561,6 +2547,13 @@ function drawVideoFrame() {
   ctx.textAlign = 'center';
   ctx.font = 'bold 28px Cairo, Arial, sans-serif';
   ctx.fillText(vidState.isFemale ? 'ج' : 'م', avX, avY + 10);
+  // Animated Equalizer Waveform Bars beside Doctor Avatar
+  var eqBaseX = isRtl ? avX - 66 : avX + 44;
+  for (var eb = 0; eb < 5; eb++) {
+    var bh = playing ? (10 + Math.abs(Math.sin(Date.now() / 130 + eb * 0.9)) * 26) : 6;
+    ctx.fillStyle = accent;
+    ctx.fillRect(eqBaseX + (eb * 9 * (isRtl ? -1 : 1)), avY + 12 - bh, 5, bh);
+  }
 
   // Footer tip inside card
   ctx.fillStyle = accent;
@@ -2623,27 +2616,33 @@ async function openVideoLecture(lecIdx) {
   ].filter(Boolean).join('. ');
 
   try {
-    var r = await fetch('/api/tts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        mode: 'lecture',
-        text: rawText,
-        gender: voice.gender || 'male',
-        studentGender: profile.gender || 'male',
-        studentName: profile.name || '',
-        lang: review.lang || lang
-      })
-    });
-    if (!r.ok) throw new Error('tts_failed');
-    var data = await r.json();
-    vidState.script = data.script || rawText.slice(0, 500);
+    var cKey = (review.id || 'r') + '_' + lecIdx + '_' + (voice.gender || 'male');
+    var data = ttsCache[cKey];
+    if (!data) {
+      var r = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'lecture',
+          text: rawText,
+          gender: voice.gender || 'male',
+          studentGender: profile.gender || 'male',
+          studentName: profile.name || '',
+          studentAge: profile.age || '',
+          lang: review.lang || lang
+        })
+      });
+      if (!r.ok) throw new Error('tts_failed');
+      data = await r.json();
+      if (data && data.audioUrl) ttsCache[cKey] = data;
+    }
+    vidState.script = data.script || rawText.slice(0, 800);
     if (data.audioUrl) {
       vidAudio = new Audio(data.audioUrl);
       vidAudio.playbackRate = Number($('vidSpeed').value) || 1;
       vidAudio.addEventListener('play', function () { $('vidPlayBtn').textContent = '⏸ إيقاف'; });
       vidAudio.addEventListener('pause', function () { $('vidPlayBtn').textContent = '▶ تشغيل'; });
-      vidAudio.addEventListener('ended', function () { $('vidPlayBtn').textContent = '↻ إعادة'; });
+      vidAudio.addEventListener('ended', function () { $('vidPlayBtn').textContent = '↻ إعادة'; autoMarkLectureDone(lecIdx); });
       await vidAudio.play().catch(function () {});
       $('vidStatus').textContent = lang === 'ar' ? 'استمتع بالشرح! تقدر تقدم أو ترجع براحتك 🎬' : 'Enjoy the lecture! Use controls to seek 🎬';
     } else {
@@ -2747,7 +2746,15 @@ function openDrModal(lecIdx) {
   $('drLecLabel').textContent = lec.title || '';
   renderDrLog();
   $('drModal').hidden = false;
-  speakDrReply(drState.msgs[0].content);
+  if (!info.isF && lang === 'ar') {
+    // Play MoDx's real recorded voice greeting!
+    $('drAvatar').classList.add('speaking');
+    drState.audio = new Audio('/assets/dr_modx_intro.mp3');
+    drState.audio.addEventListener('ended', function () { $('drAvatar').classList.remove('speaking'); });
+    drState.audio.play().catch(function () { speakDrReply(drState.msgs[0].content); });
+  } else {
+    speakDrReply(drState.msgs[0].content);
+  }
 }
 async function sendDrMsg(text) {
   text = String(text || '').trim();
@@ -2775,7 +2782,7 @@ async function sendDrMsg(text) {
         lang: review.lang || lang,
         profile: profile,
         context: lecCtx,
-        messages: drState.msgs.slice(-8)
+        messages: drState.msgs.filter(function (m, idx) { return !(idx === 0 && m.role === 'assistant'); }).slice(-10)
       })
     }, 30000);
     var reply = (data && data.reply) ? data.reply : (lang === 'ar' ? 'معلش حصل تعليق بسيط، قول سؤالك تاني!' : 'Oops, slight hiccup — ask me again!');
@@ -2954,7 +2961,7 @@ function renderLockExam() {
 
   if (qs.length && answered >= qs.length) {
     if (wrongItems.length === 0) {
-      if (!lockExam.isFinal && review) setMastery(review.id, lockExam.lecIdx, lockExam.level);
+      if (!lockExam.isFinal && review) { setMastery(review.id, lockExam.lecIdx, lockExam.level); autoMarkLectureDone(lockExam.lecIdx); }
       var nextLvl = (!lockExam.isFinal) ? LOCK_ORDER[LOCK_ORDER.indexOf(lockExam.level) + 1] : '';
       if (nextLvl) {
         html += '<div class="victory-card"><h4>' + (lang === 'ar' ? '🎉 عاش يا ' + nm + '! خلصت مستوى ' + lbl + ' 100%!' : '🎉 Passed ' + lbl + '!') + '</h4>' +
@@ -3233,14 +3240,46 @@ function startExamPacingTimer(level, qCount) {
   tick();
   examTimerInt = setInterval(tick, 1000);
 }
+/* ============ Omega Upgrades: Audio Upload, TTS Cache, Auto-Complete & Animated Video ============ */
+var ttsCache = {};
+if ($('audioUploadInput')) {
+  $('audioUploadInput').addEventListener('change', function () {
+    addFiles(this.files);
+    this.value = '';
+  });
+}
+document.addEventListener('click', function (ev) {
+  if (ev.target.closest('#uploadRevFileBtn')) {
+    showTab('setup');
+    setTimeout(function () { if ($('fileInput')) $('fileInput').click(); }, 150);
+  }
+});
+
+function autoMarkLectureDone(lecIdx) {
+  if (!review || !review.done || lecIdx < 0 || !review.lectures || lecIdx >= review.lectures.length) return;
+  if (review.done.indexOf(lecIdx) < 0) {
+    review.done.push(lecIdx);
+    saveReview();
+    renderLectures();
+  }
+}
+
+// Keep header streak pill in sync
+var _origUpdateStreak = updateStreak;
+updateStreak = function () {
+  _origUpdateStreak();
+  if ($('headerStreakPill') && $('streakPill')) {
+    $('headerStreakPill').textContent = $('streakPill').textContent;
+  }
+};
 /* ============ start ============ */
 if (review && !(review.lectures && review.done && review.flashcards && review.quiz && review.sources)) review = null;
-$('rate').value = voice.rate;
-$('rateVal').textContent = Number(voice.rate).toFixed(2) + 'x';
-if (safeGet('modx_qcount', '')) $('quizCount').value = safeGet('modx_qcount', '10');
-if (safeGet('modx_qdiff', '')) $('quizDiff').value = safeGet('modx_qdiff', 'medium');
-$('quizCount').addEventListener('change', function () { safeSet('modx_qcount', this.value); });
-$('quizDiff').addEventListener('change', function () { safeSet('modx_qdiff', this.value); });
+if ($('rate')) $('rate').value = voice.rate;
+if ($('rateVal')) $('rateVal').textContent = Number(voice.rate).toFixed(2) + 'x';
+if ($('quizCount') && safeGet('modx_qcount', '')) $('quizCount').value = safeGet('modx_qcount', '10');
+if ($('quizDiff') && safeGet('modx_qdiff', '')) $('quizDiff').value = safeGet('modx_qdiff', 'medium');
+if ($('quizCount')) $('quizCount').addEventListener('change', function () { safeSet('modx_qcount', this.value); });
+if ($('quizDiff')) $('quizDiff').addEventListener('change', function () { safeSet('modx_qdiff', this.value); });
 applyLanguage();
 setTheme(safeGet('modx_theme', 'light'));
 updateAcctUI();
