@@ -18,8 +18,23 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
-:root{--bg:#ffffff;--bg2:#eef1f8;--card:rgba(255,255,255,.78);--solid:#ffffff;--text:#161a23;--muted:#4f576b;--border:rgba(30,40,80,.14);--accent:#4f46e5;--on:#ffffff;--o1:#a5b4fc;--o2:#f9a8d4;--ok:#0f7a43;--bad:#b42335;--footer-h:56px;color-scheme:light}
-[data-theme="dark"]{--bg:#111216;--bg2:#1a1c23;--card:rgba(34,36,46,.76);--solid:#23252f;--text:#f1f2f6;--muted:#b7bbc9;--border:rgba(255,255,255,.12);--accent:#8b93ff;--on:#11121a;--o1:#4f46e5;--o2:#0e7490;--ok:#5ee3a1;--bad:#ff8d9b;color-scheme:dark}
+:root{--bg:#ffffff;--bg2:#f3f4f6;--card:rgba(255,255,255,.92);--solid:#ffffff;--text:#09090b;--muted:#52525b;--border:rgba(9,9,11,.14);--accent:#111113;--on:#ffffff;--o1:#d4d4d8;--o2:#e4e4e7;--ok:#0f7a43;--bad:#b42335;--footer-h:56px;color-scheme:light}
+[data-theme="dark"]{--bg:#09090b;--bg2:#111113;--card:rgba(20,20,24,.90);--solid:#16161a;--text:#fafafa;--muted:#a1a1aa;--border:rgba(255,255,255,.14);--accent:#fafafa;--on:#09090b;--o1:#27272a;--o2:#3f3f46;--ok:#5ee3a1;--bad:#ff8d9b;color-scheme:dark}
+[data-theme="royal-light"]{--bg:#fffdf7;--bg2:#f8f1dc;--card:rgba(255,253,247,.92);--solid:#fffef9;--text:#1c1917;--muted:#6b5b3e;--border:rgba(184,134,11,.28);--accent:#b8860b;--on:#ffffff;--o1:#f5d67a;--o2:#e8c55a;--ok:#0f7a43;--bad:#b42335;color-scheme:light}
+[data-theme="royal-dark"]{--bg:#0a0907;--bg2:#14110b;--card:rgba(22,19,12,.92);--solid:#1a160d;--text:#faf6eb;--muted:#c4b38b;--border:rgba(212,175,55,.28);--accent:#d4af37;--on:#0a0907;--o1:#5c450d;--o2:#3d2f0a;--ok:#5ee3a1;--bad:#ff8d9b;color-scheme:dark}
+[data-theme="royal-light"] .glass,[data-theme="royal-dark"] .glass{box-shadow:0 8px 28px rgba(184,134,11,.10)}
+.acct-btn{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+.modal-bg{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px}
+.modal-bg[hidden]{display:none}
+.modal-card{width:100%;max-width:440px;max-height:90vh;overflow:auto;background:var(--solid);border:1px solid var(--border);border-radius:20px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.lvl-bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.lvl-btn{font-size:.82rem;min-height:36px;padding:5px 11px;border-radius:99px;display:inline-flex;align-items:center;gap:5px}
+.lvl-btn.passed{border-color:var(--ok);color:var(--ok);font-weight:700}
+.lvl-btn.active{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.exam-badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.75rem;font-weight:700;background:var(--accent);color:var(--on)}
+.victory-card{margin-top:12px;border:2px solid var(--ok);background:var(--solid);border-radius:16px;padding:14px;text-align:center}
+.victory-card h4{color:var(--ok);font-size:1.05rem;margin-bottom:6px}
+.sync-pill{display:inline-flex;align-items:center;gap:5px;font-size:.76rem;padding:3px 10px;border-radius:99px;border:1px solid var(--border);color:var(--muted)}
 [data-theme="sage"]{--bg:#f1f7f1;--bg2:#e0eee2;--card:rgba(255,255,255,.7);--solid:#fbfefb;--text:#17261c;--muted:#46604e;--border:rgba(22,90,50,.18);--accent:#1f7a4d;--on:#fff;--o1:#86efac;--o2:#bef264}
 [data-theme="ocean"]{--bg:#eef7fc;--bg2:#d9ecf7;--card:rgba(255,255,255,.7);--solid:#fafdff;--text:#0f2433;--muted:#3f5d72;--border:rgba(10,90,140,.18);--accent:#0369a1;--on:#fff;--o1:#7dd3fc;--o2:#99f6e4}
 [data-theme="sepia"]{--bg:#f7f0e1;--bg2:#eee2c8;--card:rgba(255,250,239,.74);--solid:#fdf8ec;--text:#33291a;--muted:#655537;--border:rgba(110,80,30,.2);--accent:#8a5a16;--on:#fff;--o1:#fcd34d;--o2:#d6a77a}
@@ -149,6 +164,36 @@ html[dir="ltr"] .book-page{border-radius:24px 16px 16px 24px;box-shadow:inset 12
 .motivate-box h4{font-size:1.18rem;color:var(--ok);margin:0 0 6px}
 .book-nav{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:18px;padding-top:14px;border-top:1px solid var(--border)}
 @media (max-width:480px){.book-page{padding:18px 16px !important}.book-page h3{font-size:1.18rem}}
+
+/* ─── Interactive Audio Lecture Player + Text-Select Explain Button ─── */
+.lec-player{position:fixed;left:12px;right:12px;bottom:calc(var(--footer-h) + 12px);z-index:18;max-width:820px;margin:0 auto;padding:12px 16px;border-radius:18px;background:var(--solid);border:2px solid var(--accent);box-shadow:0 16px 40px rgba(0,0,0,.28);display:flex;flex-direction:column;gap:8px;animation:up .25s both}
+.lec-player-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
+.lec-player .btn{min-height:36px;padding:4px 12px;font-size:.84rem;border-radius:10px}
+.lec-seek{width:100%;accent-color:var(--accent);cursor:pointer;min-height:22px !important;height:6px;padding:0 !important;margin:0 !important;border:0 !important}
+.lec-script-box{margin-top:10px;padding:14px 16px;border-radius:14px;border:1px solid var(--border);background:var(--bg2);line-height:2;font-size:1rem}
+.lec-script-box .spk-w.active{background:var(--accent);color:var(--on);padding:1px 4px;border-radius:6px;font-weight:700}
+.sel-explain-btn{position:fixed;z-index:25;background:var(--accent);color:var(--on);border:2px solid var(--solid);border-radius:99px;padding:8px 16px;font-weight:700;font-size:.86rem;box-shadow:0 10px 26px rgba(0,0,0,.3);cursor:pointer;animation:up .18s both}
+
+.vid-canvas{width:100%;aspect-ratio:16/9;border-radius:14px;display:block;border:1px solid var(--border);background:var(--bg)}
+.dr-avatar{width:68px;height:68px;border-radius:50%;background:var(--accent);color:var(--on);display:grid;place-items:center;font-size:1.9rem;font-weight:800;flex:none;box-shadow:0 0 0 0 var(--accent);transition:transform .2s}
+.dr-avatar.speaking{animation:pulse 1.1s infinite;transform:scale(1.06)}
+.dr-log{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:6px 2px}
+.dr-msg{padding:10px 13px;border-radius:14px;font-size:.92rem;line-height:1.55;max-width:92%}
+.dr-msg.user{align-self:flex-start;background:var(--accent);color:var(--on)}
+.dr-msg.doc{align-self:flex-end;background:var(--card);border:1px solid var(--border)}
+.mic-btn.rec{background:var(--bad)!important;color:#fff!important;border-color:var(--bad)!important;animation:pulse 1s infinite}
+.lec-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.btn.royal-cta{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.streak-pill{display:inline-flex;align-items:center;gap:5px;font-size:.82rem;font-weight:700;padding:4px 11px;border-radius:99px;border:1px solid var(--border);background:var(--solid)}
+
+.center-pop{position:fixed;inset:0;z-index:350;pointer-events:none;display:grid;place-items:center}
+.center-pop[hidden]{display:none}
+.center-pop-card{background:var(--accent);color:var(--on);padding:18px 28px;border-radius:20px;font-size:1.25rem;font-weight:800;box-shadow:0 20px 60px rgba(0,0,0,.45);animation:popIn .35s cubic-bezier(.18,.89,.32,1.28);text-align:center;max-width:86vw}
+@keyframes popIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+.lock-badge{display:inline-flex;align-items:center;gap:6px;background:var(--bad);color:#fff;padding:4px 12px;border-radius:99px;font-size:.78rem;font-weight:700}
+.grade-box{margin-top:10px;border:1px solid var(--accent);border-radius:14px;padding:12px;background:var(--card);white-space:pre-wrap;line-height:1.65}
+.voice-rec-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.big-final-cta{width:100%;padding:14px 18px;font-size:1.05rem;font-weight:800;border-radius:14px;margin-top:12px}
 </style>
 </head>
 <body>
@@ -168,6 +213,7 @@ html[dir="ltr"] .book-page{border-radius:24px 16px 16px 24px;box-shadow:inset 12
       <select id="themeSel" data-ta="theme"></select>
       <button class="btn" id="modeBtn" type="button" data-ta="lightDark">🌓</button>
       <button class="btn" id="randomBtn" type="button" data-ta="randomTheme">🎲</button>
+      <button class="btn acct-btn" id="acctBtn" type="button">👤 تسجيل الدخول</button>
       <button class="btn" id="langBtn" type="button"></button>
     </div>
   </header>
@@ -199,9 +245,13 @@ html[dir="ltr"] .book-page{border-radius:24px 16px 16px 24px;box-shadow:inset 12
       <div class="glass stack">
         <h2 data-t="material"></h2>
         <label class="drop" id="drop">
-          <input type="file" id="fileInput" accept="application/pdf,.pdf" multiple>
+          <input type="file" id="fileInput" accept="application/pdf,.pdf,image/*,audio/*" multiple>
           <strong data-t="dropTitle"></strong><br><span class="muted" data-t="dropHint"></span>
         </label>
+        <div class="voice-rec-bar">
+          <button type="button" class="btn" id="recVoiceBtn">🎙️ سجّل فويس شرح (لو معندكش PDF أو صور)</button>
+          <span class="muted" id="recVoiceStatus"></span>
+        </div>
         <ul class="files" id="fileList"></ul>
         <label class="f"><span data-t="lesson"></span><input type="text" id="query" maxlength="150" data-tp="lessonPh"></label>
         <p class="muted" data-t="privacy"></p>
@@ -283,6 +333,16 @@ html[dir="ltr"] .book-page{border-radius:24px 16px 16px 24px;box-shadow:inset 12
     </section>
 
     <section class="view stack" id="view-history">
+      <div class="glass row" style="justify-content:space-between">
+        <div>
+          <strong id="histAcctTitle">مراجعاتك محفوظة تلقائياً</strong>
+          <div class="muted" id="histAcctSub"></div>
+        </div>
+        <div class="row" style="gap:6px">
+          <span class="streak-pill" id="streakPill">🔥 1 يوم</span>
+          <button type="button" class="btn" id="histAcctBtn">👤 حسابي / نسخ احتياطي</button>
+        </div>
+      </div>
       <div class="glass"><h2 data-t="recent"></h2><div class="stack" id="historyList"></div></div>
     </section>
 
@@ -302,6 +362,138 @@ html[dir="ltr"] .book-page{border-radius:24px 16px 16px 24px;box-shadow:inset 12
 
 <div class="badge" lang="ar" dir="rtl">المصمم MoDx</div>
 <footer id="footer" lang="ar" dir="rtl">شكرا لكم على حسن استماعكم و اتمنى لكم التوفيق و بالنجاح اخوكم مودكس MoDx</footer>
+<div class="lec-player" id="lecPlayer" hidden dir="ltr">
+  <div class="lec-player-row">
+    <strong id="lpTitle" dir="auto" style="font-size:.88rem;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">محاضرة صوتية</strong>
+    <div style="display:flex;gap:6px;align-items:center">
+      <button type="button" class="btn" id="lpBack" title="-10s">⏪ -10s</button>
+      <button type="button" class="btn primary" id="lpToggle">⏸ إيقاف مؤقت</button>
+      <button type="button" class="btn" id="lpFwd" title="+10s">+10s ⏩</button>
+      <button type="button" class="btn" id="lpClose" title="إغلاق">✕</button>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <span id="lpCur" style="font-size:.78rem;font-variant-numeric:tabular-nums">0:00</span>
+    <input type="range" id="lpSeek" class="lec-seek" min="0" max="100" step="0.1" value="0">
+    <span id="lpDur" style="font-size:.78rem;font-variant-numeric:tabular-nums">0:00</span>
+  </div>
+</div>
+<div class="center-pop" id="centerPop" hidden>
+  <div class="center-pop-card" id="centerPopCard">🔥 عاش يا بطل!</div>
+</div>
+
+<div class="modal-bg" id="examLockModal" hidden role="dialog" aria-modal="true" aria-labelledby="examLockTitle">
+  <div class="modal-card stack" style="max-width:720px;max-height:92vh;overflow:auto">
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <div>
+        <h3 id="examLockTitle" style="margin:0">🎯 قاعة الامتحان الحقيقي</h3>
+        <span class="muted" id="examLockSub"></span>
+      </div>
+      <div class="row" style="gap:6px"><span class="streak-pill" id="examLockTimer" dir="ltr">⏱ 03:00</span><span class="lock-badge" id="examLockBadge">🔒 مقفول حتى إنهاء الدحيح</span></div>
+    </div>
+    <div class="bar"><i id="examLockBar" style="width:0%"></i></div>
+    <div id="examLockBody" class="stack"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="essayModal" hidden role="dialog" aria-modal="true" aria-labelledby="essayModalTitle">
+  <div class="modal-card stack" style="max-width:660px;max-height:92vh;overflow:auto">
+    <div class="row" style="justify-content:space-between">
+      <h3 id="essayModalTitle" style="margin:0">✍️ أسئلة مقالية وقوانين + ارفع حلك</h3>
+      <button type="button" class="btn" id="essayClose" style="min-height:34px;padding:4px 10px">✕</button>
+    </div>
+    <div id="essayBody" class="stack"></div>
+  </div>
+</div>
+<div class="modal-bg" id="vidModal" hidden role="dialog" aria-modal="true" aria-labelledby="vidModalTitle">
+  <div class="modal-card stack" style="max-width:780px">
+    <div class="row" style="justify-content:space-between">
+      <div>
+        <h3 id="vidModalTitle" style="margin:0">🎬 فيديو شرح المحاضرة</h3>
+        <span class="muted" id="vidSpeakerLabel"></span>
+      </div>
+      <button type="button" class="btn" id="vidClose" style="min-height:34px;padding:4px 10px">✕</button>
+    </div>
+    <canvas id="vidCanvas" class="vid-canvas" width="960" height="540"></canvas>
+    <p class="muted" id="vidStatus" style="margin:0;text-align:center"></p>
+    <div class="row" style="align-items:center;gap:6px">
+      <button type="button" class="btn" id="vidBack" title="-10s">⏪ -10s</button>
+      <button type="button" class="btn primary" id="vidPlayBtn">▶ تشغيل</button>
+      <button type="button" class="btn" id="vidFwd" title="+10s">+10s ⏩</button>
+      <span class="muted" id="vidTime" dir="ltr" style="min-width:86px;text-align:center">0:00 / 0:00</span>
+      <input type="range" id="vidSeek" min="0" max="100" value="0" step="0.5" style="flex:1 1 120px">
+      <select id="vidSpeed" style="width:auto;min-height:38px;padding:4px 8px">
+        <option value="0.9">0.9x</option>
+        <option value="1" selected>1x</option>
+        <option value="1.15">1.15x</option>
+        <option value="1.3">1.3x</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="drModal" hidden role="dialog" aria-modal="true" aria-labelledby="drModalTitle">
+  <div class="modal-card stack" style="max-width:540px">
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <div class="row" style="gap:10px;align-items:center">
+        <div class="dr-avatar" id="drAvatar">م</div>
+        <div>
+          <h3 id="drModalTitle" style="margin:0">د. مودكس</h3>
+          <span class="muted" id="drLecLabel"></span>
+        </div>
+      </div>
+      <button type="button" class="btn" id="drClose" style="min-height:34px;padding:4px 10px">✕</button>
+    </div>
+    <div class="dr-log" id="drLog"></div>
+    <div class="row" style="gap:6px">
+      <button type="button" class="btn mic-btn" id="drMicBtn" title="تكلّم بصوتك">🎤</button>
+      <input type="text" id="drInput" class="grow" placeholder="اسأل الدكتور في أي حتة مش فاهمها..." maxlength="400" style="margin-top:0">
+      <button type="button" class="btn primary" id="drSendBtn">إرسال</button>
+    </div>
+    <div class="row" style="justify-content:space-between">
+      <button type="button" class="btn" id="drStopVoiceBtn" style="min-height:34px;font-size:.82rem">⏹ إيقاف الصوت</button>
+      <span class="muted" id="drHint" style="font-size:.78rem">اسأل بصوتك أو اكتب والدكتور هيرد عليك بالمصري</span>
+    </div>
+  </div>
+</div>
+<div class="modal-bg" id="acctModal" hidden role="dialog" aria-modal="true" aria-labelledby="acctModalTitle">
+  <div class="modal-card stack">
+    <div class="row" style="justify-content:space-between">
+      <h3 id="acctModalTitle">👤 حساب الطالب</h3>
+      <button type="button" class="btn" id="acctClose" style="min-height:34px;padding:4px 10px">✕</button>
+    </div>
+    <div id="acctLoggedOut" class="stack">
+      <p class="muted" id="acctSubText">سجّل باسمك أو إيميلك عشان كل مراجعاتك ومستوياتك ونتائجك تفضل محفوظة في «مراجعاتي» مهما تقفل الموقع وتفتحه.</p>
+      <label class="f"><span id="acctKeyLbl">اسم المستخدم أو البريد الإلكتروني</span><input type="text" id="acctKeyInput" placeholder="مثال: modx أو student@email.com" maxlength="80"></label>
+      <label class="f"><span id="acctNameLbl">الاسم (يظهرلك جوه الشرح)</span><input type="text" id="acctNameInput" placeholder="مثال: محمد / مودكس" maxlength="60"></label>
+      <label class="f"><span id="acctPinLbl">رمز سري بسيط (PIN / كلمة سر)</span><input type="password" id="acctPinInput" placeholder="4 أرقام أو أكثر" maxlength="40"></label>
+      <p class="note err" id="acctErr" hidden></p>
+      <div class="row">
+        <button type="button" class="btn primary grow" id="acctLoginBtn">دخول / حفظ الحساب</button>
+      </div>
+    </div>
+    <div id="acctLoggedIn" class="stack" hidden>
+      <div class="glass" style="padding:12px">
+        <strong id="acctDisplayName"></strong><br>
+        <span class="muted" id="acctDisplayKey"></span>
+        <div style="margin-top:8px" class="row">
+          <span class="sync-pill" id="acctSyncStatus">💾 محفوظ تلقائياً</span>
+          <span class="sync-pill" id="acctStatsPill">0 مراجعة</span>
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn grow" id="acctSyncNowBtn">🔄 مزامنة الآن</button>
+        <button type="button" class="btn grow" id="acctExportBtn">💾 تصدير نسخة</button>
+      </div>
+      <label class="btn" style="text-align:center;cursor:pointer">
+        📂 استيراد نسخة محفوظة
+        <input type="file" id="acctImportInput" accept=".json,application/json" style="display:none">
+      </label>
+      <button type="button" class="btn" id="acctLogoutBtn" style="border-color:var(--bad);color:var(--bad)">🚪 تسجيل الخروج</button>
+    </div>
+  </div>
+</div>
+<button type="button" class="sel-explain-btn" id="selExplainBtn" hidden>💡 مش فاهم دي — اشرحلي</button>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script>
@@ -431,7 +623,8 @@ function toast(message) {
 
 /* ============ themes ============ */
 var THEMES = [
-  ['light', 'أبيض نقي', 'Pure Light', false, '#ffffff'], ['dark', 'داكن نقي', 'Pure Dark', true, '#111216'],
+  ['light', 'أبيض وأسود', 'Black & White', false, '#ffffff'], ['dark', 'أسود وأبيض', 'Dark B&W', true, '#09090b'],
+  ['royal-light', 'الملكي (أبيض وذهبي)', 'Royal Gold', false, '#fffdf7'], ['royal-dark', 'الملكي الداكن (أسود وذهبي)', 'Royal Dark', true, '#0a0907'],
   ['sage', 'أخضر مريمي', 'Sage Emerald', false, '#f1f7f1'], ['ocean', 'أزرق المحيط', 'Ocean Blue', false, '#eef7fc'],
   ['sepia', 'بني دافئ', 'Warm Sepia', false, '#f7f0e1'], ['lavender', 'لافندر', 'Soft Lavender', false, '#f5f2fd'],
   ['peach', 'خوخي', 'Warm Peach', false, '#fff4ee'], ['navy', 'كحلي ليلي', 'Midnight Navy', true, '#0b1224'],
@@ -628,6 +821,14 @@ function readBase64(file) {
 async function prepareFile(file) {
   var item = { name: file.name, truncated: false };
   var data = await readBase64(file);
+  var isImg = /^image\//.test(file.type) || /\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name);
+  var isAud = /^audio\//.test(file.type) || /\.(mp3|wav|m4a|ogg|webm|aac)$/i.test(file.name);
+  if (isImg || isAud) {
+    item.data = data;
+    item.mimeType = file.type || (isImg ? 'image/jpeg' : 'audio/webm');
+    item.size = file.size || Math.round(data.length * 0.75);
+    return item;
+  }
   if (data.indexOf('JVBER') !== 0) { var bad = apiError('notPdf'); throw bad; }
   try {
     var lib = await loadPdfJs();
@@ -835,10 +1036,13 @@ function addFiles(list) {
   if (busy) return;
   var notes = [];
   Array.prototype.slice.call(list).forEach(function (f) {
-    if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') return notes.push({ error: true, text: t('notPdf', { n: f.name }) });
+    var isPdf = /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
+    var isImg = /^image\//.test(f.type) || /\.(png|jpe?g|webp|gif|bmp)$/i.test(f.name);
+    var isAud = /^audio\//.test(f.type) || /\.(mp3|wav|m4a|ogg|webm|aac)$/i.test(f.name);
+    if (!isPdf && !isImg && !isAud) return notes.push({ error: true, text: (lang === 'ar' ? 'الملف ده مش PDF ولا صورة ولا فويس: ' : 'Unsupported file: ') + f.name });
     if (f.size > 3 * 1024 * 1024) return notes.push({ error: true, text: t('bigFile', { n: f.name }) });
     if (files.some(function (x) { return x.name === f.name && x.size === f.size; })) return;
-    if (files.length >= 10) { if (!notes.some(function (n) { return n.text === t('tooMany'); })) notes.push({ error: true, text: t('tooMany') }); return; }
+    if (files.length >= 12) { if (!notes.some(function (n) { return n.text === t('tooMany'); })) notes.push({ error: true, text: t('tooMany') }); return; }
     files.push(f);
   });
   files.sort(function (a, b) { return naturalCompare(a.name, b.name); });
@@ -852,12 +1056,23 @@ function renderFiles() {
 }
 
 /* ============ review: save, render ============ */
-function reviews() { var r = safeGet('modx_reviews', []); return Array.isArray(r) ? r : []; }
+function getCurrentAccount() {
+  return safeGet('modx_current_acct', null);
+}
+function acctKey(suffix) {
+  var acct = getCurrentAccount();
+  return acct && acct.key ? ('modx_u_' + acct.key + '_' + suffix) : ('modx_' + suffix);
+}
+function reviews() {
+  var r = safeGet(acctKey('reviews'), []);
+  return Array.isArray(r) ? r : [];
+}
 function saveReview() {
   if (!review) return;
-  var list = [review].concat(reviews().filter(function (r) { return r.id !== review.id; })).slice(0, 10);
-  while (!safeSet('modx_reviews', list) && list.length > 1) list.pop();
+  var list = [review].concat(reviews().filter(function (r) { return r.id !== review.id; })).slice(0, 50);
+  while (!safeSet(acctKey('reviews'), list) && list.length > 1) list.pop();
   safeSet('modx_current', review);
+  scheduleCloudSync();
 }
 function ul(items) { return '<ul>' + items.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'; }
 function lectureBody(l, T_) {
@@ -932,33 +1147,83 @@ function renderLectures() {
     var ansMap = lessonQuizAns[i] || {};
     var answeredCount = Object.keys(ansMap).length;
     var rightCount = 0;
-    var examHtml = '';
-    if (lq.length && examOpen) {
-      examHtml = '<div class="lesson-exam-box" dir="' + (review.lang === 'ar' ? 'rtl' : 'ltr') + '"><h4>' + esc(t('takeLessonExam', { x: i + 1 })) + '</h4>' +
-        lq.map(function (qobj, k) {
-          var item = qobj.item;
-          var opts = item.type === 'tf' ? [revT.t, revT.f] : item.options;
-          var correct = item.type === 'tf' ? (item.answer ? 0 : 1) : item.answer;
-          var picked = ansMap[k];
-          var hasAns = picked !== undefined;
-          if (hasAns && picked === correct) rightCount++;
-          return '<div class="q" style="margin-top:10px"><p><strong>' + (k + 1) + '. ' + esc(item.q) + '</strong></p>' +
-            opts.map(function (o_, j) {
-              var cls = hasAns ? (j === correct ? ' right' : j === picked ? ' wrong' : '') : '';
-              var mark = hasAns ? (j === correct ? '✓ ' : j === picked ? '✗ ' : '') : '';
-              return '<button type="button" class="btn opt' + cls + '" data-lq="' + i + '" data-lk="' + k + '" data-la="' + j + '"' + (hasAns ? ' disabled' : '') + '>' + mark + esc(o_) + '</button>';
-            }).join('') +
-            (hasAns ? '<p class="muted" style="margin-top:6px">' + esc(item.explanation) + '</p>' : '') + '</div>';
+    var mForLec = (getMasteryMap()[review.id] && getMasteryMap()[review.id][i]) || {};
+    var activeLvl = lecExamLevel[i] || '';
+    var activeQs = (lecExamQuestions[i] && lecExamQuestions[i][activeLvl]) ? lecExamQuestions[i][activeLvl] : [];
+    var isLoadingLvl = Boolean(lecExamBusy[i]);
+    var lvlDefs = [
+      ['easy', lang === 'ar' ? 'سهل (5 أسئلة)' : 'Easy (5)'],
+      ['reasonable', lang === 'ar' ? 'معقول (8 أسئلة)' : 'Reasonable (8)'],
+      ['genius', lang === 'ar' ? 'الدحيح (15 سؤال)' : 'Genius (15)']
+    ];
+    var lvlOrder = ['easy', 'reasonable', 'genius'];
+    var nextLvl = activeLvl ? lvlOrder[lvlOrder.indexOf(activeLvl) + 1] : '';
+
+    var examHtml = '<div class="lesson-exam-box" dir="' + (review.lang === 'ar' ? 'rtl' : 'ltr') + '">' +
+      '<div class="row" style="justify-content:space-between;align-items:center">' +
+        '<h4 style="margin:0">' + (lang === 'ar' ? '🎯 امتحان المحاضرة ' + (i + 1) + ' (متدرج الصعوبة)' : '🎯 Lecture ' + (i + 1) + ' Exam') + '</h4>' +
+        (activeLvl ? '<span class="exam-badge">' + esc((lvlDefs.filter(function (x) { return x[0] === activeLvl; })[0] || ['', activeLvl])[1]) + '</span>' : '') +
+      '</div>' +
+      '<p class="muted" style="margin-top:4px">' + (lang === 'ar' ? '🔒 لما تبدأ الامتحان، هتفضل جوّه قاعة الامتحان ومش هتقدر تطلع غير لما تخلّص مستوى «الدحيح» بالكامل!' : 'Every question comes strictly from this lecture. Score 100% to level up:') + '</p>' +
+      '<div class="lvl-bar">' +
+        lvlDefs.map(function (ld) {
+          var passed = Boolean(mForLec[ld[0]]);
+          var act = activeLvl === ld[0];
+          return '<button type="button" class="btn lvl-btn' + (passed ? ' passed' : '') + (act ? ' active' : '') + '" data-start-lec-exam="' + i + '" data-lvl="' + ld[0] + '"' + (isLoadingLvl ? ' disabled' : '') + '>' + (passed ? '✓ ' : '') + esc(ld[1]) + '</button>';
         }).join('') +
-        (answeredCount >= lq.length
-          ? '<div class="motivate-box"><h4>' + esc(motivationMsg(rightCount, lq.length, profile.name, profile.gender)) + '</h4>' +
-            (i + 1 < lecs.length
-              ? '<button type="button" class="btn primary" data-goto-next="' + (i + 1) + '" style="margin-top:8px">' + esc(t('nextLesson')) + '</button>'
-              : '<p class="muted">' + esc(t('finishCourse')) + '</p>') +
-            '</div>'
-          : '') +
-        '</div>';
+      '</div>';
+
+    if (isLoadingLvl) {
+      examHtml += '<div class="bar busy" style="margin-top:10px"><i style="width:100%"></i></div><p class="muted" style="margin-top:6px">' + (lang === 'ar' ? 'جاري تجهيز امتحان حقيقي من المحاضرة دي بس...' : 'Preparing a real exam strictly from this lecture...') + '</p>';
+    } else if (activeQs.length) {
+      var lvlAnsKey = i + '_' + activeLvl;
+      var lAns = lecExamAns[lvlAnsKey] || {};
+      var lAnswered = Object.keys(lAns).length;
+      var lRight = 0;
+      var lWrongIdxs = [];
+      examHtml += activeQs.map(function (item, k) {
+        var opts = item.type === 'tf' ? [revT.t, revT.f] : item.options;
+        var correct = item.type === 'tf' ? (item.answer ? 0 : 1) : item.answer;
+        var picked = lAns[k];
+        var hasAns = picked !== undefined;
+        if (hasAns) {
+          if (picked === correct) lRight++;
+          else lWrongIdxs.push(k);
+        }
+        return '<div class="q" style="margin-top:10px"><p><strong>' + (k + 1) + '. ' + esc(item.q) + '</strong></p>' +
+          opts.map(function (o_, j) {
+            var cls = hasAns ? (j === correct ? ' right' : j === picked ? ' wrong' : '') : '';
+            var mark = hasAns ? (j === correct ? '✓ ' : j === picked ? '✗ ' : '') : '';
+            return '<button type="button" class="btn opt' + cls + '" data-lex="' + i + '" data-lvl="' + activeLvl + '" data-lk="' + k + '" data-la="' + j + '"' + (hasAns ? ' disabled' : '') + '>' + mark + esc(o_) + '</button>';
+          }).join('') +
+          (hasAns ? '<p class="muted" style="margin-top:6px">' + esc(item.explanation || '') + '</p>' : '') + '</div>';
+      }).join('');
+
+      if (lAnswered >= activeQs.length) {
+        if (lRight === activeQs.length) {
+          setMastery(review.id, i, activeLvl);
+          examHtml += '<div class="victory-card">' +
+            '<h4>' + (lang === 'ar' ? '🎉 عاش جداً! جبت ' + lRight + '/' + activeQs.length + ' صح بالكامل!' : '🎉 Perfect! ' + lRight + '/' + activeQs.length + '!') + '</h4>' +
+            '<p class="muted">' + (nextLvl
+              ? (lang === 'ar' ? 'تحب تطلع للمستوى الأقوى في نفس المحاضرة ولا تكمّل المحاضرة اللي بعدها؟' : 'Want to level up on this same lecture or move to the next one?')
+              : (lang === 'ar' ? '👑 ما شاء الله عليك! أتقنت أعلى مستوى في المحاضرة دي بالكامل.' : '👑 You mastered the highest level of this lecture!')) + '</p>' +
+            '<div class="row" style="justify-content:center;margin-top:10px">' +
+              (nextLvl ? '<button type="button" class="btn primary" data-start-lec-exam="' + i + '" data-lvl="' + nextLvl + '">' + (lang === 'ar' ? '🔥 يلا على المستوى اللي بعدو' : '🔥 Next harder level') + '</button>' : '') +
+              (i + 1 < lecs.length
+                ? '<button type="button" class="btn' + (!nextLvl ? ' primary' : '') + '" data-goto-next="' + (i + 1) + '">' + (lang === 'ar' ? '⏭️ كمّل المحاضرة اللي بعدها' : '⏭️ Next lecture') + '</button>'
+                : '<span class="muted">' + esc(t('finishCourse')) + '</span>') +
+            '</div></div>';
+        } else {
+          examHtml += '<div class="motivate-box"><h4>' + esc(motivationMsg(lRight, activeQs.length, profile.name, profile.gender)) + '</h4>' +
+            '<div class="row" style="margin-top:8px">' +
+              '<button type="button" class="btn primary" data-retry-lec-wrong="' + i + '" data-lvl="' + activeLvl + '">' + (lang === 'ar' ? '🔁 راجع غلطاتي (' + lWrongIdxs.length + ')' : '🔁 Retry wrong (' + lWrongIdxs.length + ')') + '</button>' +
+              '<button type="button" class="btn" data-start-lec-exam="' + i + '" data-lvl="' + activeLvl + '">' + (lang === 'ar' ? '🔄 إعادة المستوى' : '🔄 Retake level') + '</button>' +
+              (i + 1 < lecs.length ? '<button type="button" class="btn" data-goto-next="' + (i + 1) + '">' + (lang === 'ar' ? '⏭️ المحاضرة اللي بعدها' : '⏭️ Next lecture') + '</button>' : '') +
+            '</div></div>';
+        }
+      }
     }
+    examHtml += '</div>';
 
     var bodyHtml = (l.summary ? '<h4>' + esc(revT.summary) + '</h4><p class="spk-target" data-spk-page="' + i + '">' + wrapWordsForSpeech(l.summary) + '</p>' : '') +
       (l.concepts.length ? '<h4>' + esc(revT.concepts) + '</h4>' + ul(l.concepts) : '') +
@@ -969,18 +1234,26 @@ function renderLectures() {
     var navHtml = isSearching ? '' : '<div class="book-nav" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '">' +
       '<button type="button" class="btn" data-goto="' + (i - 1) + '"' + (i <= 0 ? ' disabled' : '') + '>' + esc(t('prevLesson')) + '</button>' +
       (lq.length ? '<button type="button" class="btn primary" data-open-lq="' + i + '">' + esc(t('takeLessonExam', { x: i + 1 })) + '</button>' : '') +
-      '<button type="button" class="btn" data-goto="' + (i + 1) + '"' + (i >= lecs.length - 1 ? ' disabled' : '') + '>' + esc(t('nextLesson')) + '</button>' +
+      (i >= lecs.length - 1
+        ? '<button type="button" class="btn primary big-final-cta" data-start-final-exam="1">' + (lang === 'ar' ? ('🚀 يلا على الاختبار الشامل يا ' + ((profile.name || '').trim().split(/\s+/)[0] || 'بطل') + ' (مستوى الدحيح!)') : '🚀 Start Final Genius Exam!') + '</button>'
+        : '<button type="button" class="btn" data-goto="' + (i + 1) + '">' + esc(t('nextLesson')) + '</button>') +
       '</div>';
 
     return '<article class="glass book-page' + (done ? ' done' : '') + '" data-item dir="' + (review.lang === 'ar' ? 'rtl' : 'ltr') + '">' +
       '<div class="row" style="justify-content:space-between;margin-bottom:6px">' +
       '<span class="page-num">' + esc(t('pageOf', { x: i + 1, y: lecs.length })) + '</span>' +
       '<span class="muted"><bdi>' + esc(l.file) + '</bdi></span></div>' +
-      '<h3>' + esc(l.title) + '</h3>' + bodyHtml +
+      '<h3>' + esc(l.title) + '</h3><div class="lec-script-box" id="lecScript-' + i + '" hidden></div>' + bodyHtml +
       '<div class="row" style="margin-top:14px" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '">' +
-      '<button type="button" class="btn" data-listen="lecture" data-i="' + i + '">' + esc(t('listen')) + '</button>' +
+      '<button type="button" class="btn royal-cta" data-open-video="' + i + '">' + (lang === 'ar' ? '🎬 فيديو شرح المحاضرة' : '🎬 Video Lecture') + '</button>' +
+      '<button type="button" class="btn royal-cta" data-talk-dr="' + i + '">' + (lang === 'ar' ? ('🎙️ اتكلم مع ' + (voice.gender === 'female' ? 'د. جيسي' : 'د. مودكس')) : ('🎙️ Talk to ' + (voice.gender === 'female' ? 'Dr. Jessy' : 'Dr. MoDx'))) + '</button>' +
+      '<button type="button" class="btn" data-open-essay="' + i + '">' + (lang === 'ar' ? '✍️ مقالي وقوانين + ارفع حلك' : '✍️ Essay & Upload Solution') + '</button>' + '<button type="button" class="btn" data-listen="lecture" data-i="' + i + '">' + esc(t('listen')) + '</button>' +
       '<button type="button" class="btn" data-done="' + i + '" aria-pressed="' + done + '">' + (done ? '✓ ' + esc(t('done')) : esc(t('markDone'))) + '</button>' +
-      '</div>' + examHtml + navHtml + '</article>';
+      '</div>' +
+      '<details class="glass" style="margin-top:12px;padding:10px 12px" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '">' +
+        '<summary style="cursor:pointer;font-weight:700">' + (lang === 'ar' ? '📝 ملاحظاتي الشخصية على المحاضرة (بتتحفظ تلقائي)' : '📝 My Personal Notes (auto-saved)') + '</summary>' +
+        '<textarea class="lec-note-ta" data-note-lec="' + i + '" rows="2" placeholder="' + (lang === 'ar' ? 'اكتب أي ملحوظة مهمة أو حاجة الدكتور نبّه عليها...' : 'Write any important reminder for exam night...') + '" style="margin-top:8px">' + esc(getLecNote(review.id, i)) + '</textarea>' +
+      '</details>' + examHtml + navHtml + '</article>';
   }).join('');
 
   var total = lecs.length, n = review.done.length;
@@ -1092,13 +1365,44 @@ function filterItems(value) {
     if (items.length && !shown) box.insertAdjacentHTML('beforeend', '<div class="glass empty nomatch">' + esc(t('noMatch')) + '</div>');
   });
 }
+function getMasteryMap() {
+  var m = safeGet(acctKey('mastery'), {});
+  return m && typeof m === 'object' ? m : {};
+}
+function setMastery(revId, lecIdx, level) {
+  var m = getMasteryMap();
+  if (!m[revId]) m[revId] = {};
+  if (!m[revId][lecIdx]) m[revId][lecIdx] = {};
+  m[revId][lecIdx][level] = true;
+  safeSet(acctKey('mastery'), m);
+  scheduleCloudSync();
+}
+function countMasteredForReview(revId) {
+  var m = getMasteryMap()[revId] || {};
+  var passed = 0;
+  Object.keys(m).forEach(function (k) {
+    if (m[k] && Object.keys(m[k]).length) passed++;
+  });
+  return passed;
+}
 function renderHistory() {
   var list = reviews();
+  var acct = getCurrentAccount();
+  if ($('histAcctTitle')) {
+    $('histAcctTitle').textContent = acct
+      ? (lang === 'ar' ? '👤 حساب الطالب: ' + (acct.name || acct.key) : '👤 Student: ' + (acct.name || acct.key))
+      : (lang === 'ar' ? '💾 مراجعاتك محفوظة على الجهاز' : '💾 Reviews saved on this device');
+    $('histAcctSub').textContent = lang === 'ar'
+      ? list.length + ' مراجعة محفوظة · اضغط «حسابي» لتسجيل الدخول أو عمل نسخة احتياطية'
+      : list.length + ' saved reviews · Open Account to sign in or back up';
+  }
   $('historyList').innerHTML = list.length ? list.map(function (r) {
     var date = '';
     try { date = new Date(r.date).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB'); } catch (e) { date = ''; }
-    return '<div class="row note"><span class="grow"><strong><bdi>' + esc(r.title) + '</bdi></strong><br><span class="muted">' + esc(date) + ' · ' + esc(t('progressDone', { x: r.done.length, y: r.lectures.length })) + '</span></span>' +
-      '<button type="button" class="btn primary" data-open="' + esc(r.id) + '">' + esc(t('open')) + '</button><button type="button" class="btn" data-del="' + esc(r.id) + '">' + esc(t('del')) + '</button></div>';
+    var mCount = countMasteredForReview(r.id);
+    var mTag = mCount ? ' · 🏆 ' + mCount + '/' + r.lectures.length + (lang === 'ar' ? ' متقنة' : ' mastered') : '';
+    return '<div class="row note"><span class="grow"><strong><bdi>' + esc(r.title) + '</bdi></strong><br><span class="muted">' + esc(date) + ' · ' + esc(t('progressDone', { x: r.done.length, y: r.lectures.length })) + esc(mTag) + '</span></span>' +
+      '<button type="button" class="btn" data-night-rev="' + esc(r.id) + '">' + (lang === 'ar' ? '🌙 ليلة الامتحان' : '🌙 Exam Eve') + '</button><button type="button" class="btn primary" data-open="' + esc(r.id) + '">' + esc(t('open')) + '</button><button type="button" class="btn" data-del="' + esc(r.id) + '">' + esc(t('del')) + '</button></div>';
   }).join('') : '<p class="empty">' + esc(t('noHistory')) + '</p>';
 }
 function renderReview() {
@@ -1529,7 +1833,7 @@ document.addEventListener('click', function (e) {
   if (d.voice) { stopSpeech(); voice.gender = d.voice; voice.manual = true; safeSet('modx_voice', voice); return renderGender(); }
   if (d.remove !== undefined) { if (!busy) { files.splice(Number(d.remove), 1); renderFiles(); } return; }
   if (d.listen === 'welcome') return speak(welcomeText(), b, lang);
-  if (d.listen === 'lecture') { var li = Number(d.i); var lec = review.lectures[li]; startWordSync(li, (lec.summary || '').split(/\s+/).length * 0.45 / (voice.rate || 1)); return speak(lectureSpeech(lec), b, review.lang); }
+  if (d.listen === 'lecture') { return playEgyptianLecture(Number(d.i)); }
   if (d.listen === 'chat') { var msg = chat[Number(d.i)].content; return speak(msg, b, /[\u0600-\u06FF]/.test(msg) ? 'ar' : 'en'); }
   if (d.done !== undefined) {
     stopSpeech();
@@ -1552,7 +1856,7 @@ document.addEventListener('click', function (e) {
   if (d.open || d.del) {
     stopSpeech();
     if (d.del) {
-      safeSet('modx_reviews', reviews().filter(function (r) { return r.id !== d.del; }));
+      safeSet(acctKey('reviews'), reviews().filter(function (r) { return r.id !== d.del; })); scheduleCloudSync();
       if (review && review.id === d.del) { review = null; safeSet('modx_current', null); }
       return renderReview();
     }
@@ -1615,19 +1919,13 @@ $('rate').addEventListener('input', function () {
   voice.rate = Math.min(1.35, Math.max(0.8, Number(this.value) || 1));
   $('rateVal').textContent = voice.rate.toFixed(2) + 'x';
   if (audio) audio.playbackRate = voice.rate;
+  if (lpAudio) lpAudio.playbackRate = voice.rate;
   safeSet('modx_voice', voice);
 });
 $('timerStart').addEventListener('click', toggleTimer);
 if ($('studyingBtn')) $('studyingBtn').addEventListener('click', function () {
   if (!timer.endAt) toggleTimer();
-  if (review && review.lectures && review.lectures[currentPage]) {
-    var lBtn = document.querySelector('[data-listen="lecture"][data-i="' + currentPage + '"]');
-    var lec = review.lectures[currentPage];
-    if (lBtn) {
-      startWordSync(currentPage, (lec.summary || '').split(/\s+/).length * 0.45 / (voice.rate || 1));
-      speak(lectureSpeech(lec), lBtn, review.lang);
-    }
-  }
+  if (review && review.lectures && review.lectures[currentPage]) playEgyptianLecture(currentPage);
 });
 $('timerReset').addEventListener('click', function () { stopTimer(); timer.left = DUR[timer.mode]; renderTimer(); });
 $('timerSkip').addEventListener('click', switchMode);
@@ -1637,6 +1935,1304 @@ window.addEventListener('resize', fitFooter);
 window.addEventListener('pagehide', stopSpeech);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitFooter);
 
+
+/* ============ Enhanced Egyptian Lecture Player (Pause/Resume, Seek, -10s/+10s, Live Word Highlight) ============ */
+var lpAudio = null, lpSpans = [], lpActive = -1, lpPage = -1;
+function fmtTime(sec) {
+  sec = Math.max(0, Math.floor(sec || 0));
+  return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+}
+function syncPlayerWords() {
+  if (!lpAudio || !lpSpans.length || !lpAudio.duration || !isFinite(lpAudio.duration)) return;
+  var frac = Math.max(0, Math.min(0.999, lpAudio.currentTime / lpAudio.duration));
+  var idx = Math.floor(frac * lpSpans.length);
+  if (idx !== lpActive) {
+    if (lpActive >= 0 && lpSpans[lpActive]) lpSpans[lpActive].classList.remove('active');
+    lpActive = idx;
+    lpSpans[idx].classList.add('active');
+    try { lpSpans[idx].scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+  }
+  $('lpCur').textContent = fmtTime(lpAudio.currentTime);
+  $('lpDur').textContent = fmtTime(lpAudio.duration);
+  $('lpSeek').value = String((lpAudio.currentTime / lpAudio.duration) * 100);
+}
+function closeLecturePlayer() {
+  if (lpAudio) { try { lpAudio.pause(); } catch (e) {} }
+  clearWordHighlights();
+  lpSpans = []; lpActive = -1;
+  $('lecPlayer').hidden = true;
+}
+async function playEgyptianLecture(pageIdx) {
+  var lec = review && review.lectures && review.lectures[pageIdx];
+  if (!lec) return;
+  stopSpeech();
+  closeLecturePlayer();
+  unlockTabletAudio();
+
+  lpPage = pageIdx;
+  $('lpTitle').textContent = (lang === 'ar' ? '🎙️ شرح محاضرة: ' : '🎙️ Lecture: ') + lec.title;
+  $('lpToggle').textContent = lang === 'ar' ? 'جاري التحضير…' : 'Preparing…';
+  $('lpCur').textContent = '0:00'; $('lpDur').textContent = '0:00'; $('lpSeek').value = '0';
+  $('lecPlayer').hidden = false;
+  toast(lang === 'ar' ? 'الدكتور بيحضّرلك الشرح بالمصري…' : 'Preparing your natural lecture…');
+
+  try {
+    var raw = lectureSpeech(lec);
+    var res = await fetch('/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: 'lecture',
+        text: raw,
+        gender: voice.gender,
+        studentGender: profile.gender || 'male',
+        studentName: profile.name || '',
+        lang: review.lang || lang
+      })
+    });
+    if (!res.ok) throw new Error('tts_fail');
+    var data = await res.json();
+    var scriptText = data.script || lec.summary || raw;
+
+    // Show spoken lecture script with word tokens for live highlight!
+    var sbox = $('lecScript-' + pageIdx);
+    if (sbox) {
+      sbox.innerHTML = '<strong style="display:block;font-size:.82rem;color:var(--accent);margin-bottom:4px">' + (lang === 'ar' ? '🎙️ نص المحاضرة المنطوق (يتحدد مع الصوت):' : '🎙️ Live lecture transcript:') + '</strong>' + wrapWordsForSpeech(scriptText);
+      sbox.hidden = false;
+      lpSpans = all('.spk-w', sbox);
+    } else {
+      lpSpans = [];
+    }
+    lpActive = -1;
+
+    if (data.audioUrl) {
+      if (!lpAudio) {
+        lpAudio = new Audio();
+        lpAudio.playsInline = true;
+        lpAudio.setAttribute('playsinline', '');
+        lpAudio.addEventListener('timeupdate', syncPlayerWords);
+        lpAudio.addEventListener('ended', function () {
+          $('lpToggle').textContent = lang === 'ar' ? '▶ إعادة التشغيل' : '▶ Replay';
+          if (lpActive >= 0 && lpSpans[lpActive]) lpSpans[lpActive].classList.remove('active');
+        });
+      }
+      lpAudio.src = data.audioUrl;
+      lpAudio.playbackRate = Number(voice.rate) || 1;
+      await lpAudio.play();
+      $('lpToggle').textContent = lang === 'ar' ? '⏸ إيقاف مؤقت' : '⏸ Pause';
+      $('toast').hidden = true;
+      return;
+    }
+    // Fallback to browser voice reading the natural Egyptian script
+    $('lecPlayer').hidden = true;
+    startWordSync(pageIdx, scriptText.split(/\s+/).length * 0.45 / (voice.rate || 1));
+    await browserSpeak([scriptText], review.lang || lang, speakRun);
+  } catch (e) {
+    $('lecPlayer').hidden = true;
+    var btn = document.querySelector('[data-listen="lecture"][data-i="' + pageIdx + '"]');
+    if (btn) {
+      startWordSync(pageIdx, (lec.summary || '').split(/\s+/).length * 0.45 / (voice.rate || 1));
+      speak(lectureSpeech(lec), btn, review.lang);
+    }
+  }
+}
+
+$('lpToggle').addEventListener('click', function () {
+  if (!lpAudio || !lpAudio.src) return;
+  if (lpAudio.paused) {
+    lpAudio.play().catch(function () {});
+    this.textContent = lang === 'ar' ? '⏸ إيقاف مؤقت' : '⏸ Pause';
+  } else {
+    lpAudio.pause();
+    this.textContent = lang === 'ar' ? '▶ استكمال' : '▶ Resume';
+  }
+});
+$('lpBack').addEventListener('click', function () {
+  if (lpAudio && lpAudio.duration) { lpAudio.currentTime = Math.max(0, lpAudio.currentTime - 10); syncPlayerWords(); }
+});
+$('lpFwd').addEventListener('click', function () {
+  if (lpAudio && lpAudio.duration) { lpAudio.currentTime = Math.min(lpAudio.duration - 0.1, lpAudio.currentTime + 10); syncPlayerWords(); }
+});
+$('lpSeek').addEventListener('input', function () {
+  if (lpAudio && lpAudio.duration && isFinite(lpAudio.duration)) {
+    lpAudio.currentTime = (Number(this.value) / 100) * lpAudio.duration;
+    syncPlayerWords();
+  }
+});
+$('lpClose').addEventListener('click', closeLecturePlayer);
+
+/* ============ Select Any Text -> "مش فاهم دي — اشرحلي" ============ */
+var selectedExplainText = '';
+function checkSelectionForExplain() {
+  var btn = $('selExplainBtn');
+  var sel = window.getSelection ? window.getSelection() : null;
+  var txt = sel ? sel.toString().trim() : '';
+  if (tab === 'lectures' && txt.length >= 3 && txt.length <= 400) {
+    try {
+      var rect = sel.getRangeAt(0).getBoundingClientRect();
+      selectedExplainText = txt;
+      btn.style.top = Math.max(12, rect.top - 48) + 'px';
+      btn.style.left = Math.min(window.innerWidth - 220, Math.max(12, rect.left)) + 'px';
+      btn.textContent = lang === 'ar' ? '💡 مش فاهم دي — اشرحلي' : '💡 Explain this part';
+      btn.hidden = false;
+      return;
+    } catch (e) {}
+  }
+  btn.hidden = true;
+}
+document.addEventListener('mouseup', function () { setTimeout(checkSelectionForExplain, 40); });
+document.addEventListener('touchend', function () { setTimeout(checkSelectionForExplain, 120); });
+$('selExplainBtn').addEventListener('click', function () {
+  var txt = selectedExplainText;
+  this.hidden = true;
+  if (!txt) return;
+  showTab('chat');
+  var prompt = lang === 'ar'
+    ? 'أنا مش فاهم الجزء ده: "' + txt + '". اشرحهولي بالعامية المصرية ببساطة خالص وبمثال من الحياة اليومية.'
+    : 'I did not understand this part: "' + txt + '". Please explain it very simply with an everyday example.';
+  sendChat(prompt, 'simplify');
+});
+
+/* ============ Progressive Single-Lecture Exam State ============ */
+var lecExamLevel = {};
+var lecExamQuestions = {};
+var lecExamAns = {};
+var lecExamBusy = {};
+
+async function startLectureExam(lecIdx, level) {
+  if (!review || !review.lectures || !review.lectures[lecIdx]) return;
+  var lec = review.lectures[lecIdx];
+  lecExamLevel[lecIdx] = level;
+  lecExamBusy[lecIdx] = true;
+  lecExamAns[lecIdx + '_' + level] = {};
+  renderLectures();
+
+  var levelCounts = { easy: 5, medium: 8, hard: 12, genius: 15 };
+  var wantCount = levelCounts[level] || 5;
+  var lectureText = [
+    lec.summary || '',
+    (lec.concepts || []).join('\n'),
+    (lec.definitions || []).map(function (d) { return d.term + ': ' + d.meaning; }).join('\n'),
+    (lec.formulas || []).join('\n'),
+    (lec.traps || []).join('\n')
+  ].filter(Boolean).join('\n\n');
+
+  try {
+    var data = await api('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: 'lecture_quiz',
+        lang: review.lang || lang,
+        lectureTitle: lec.title || ('Lecture ' + (lecIdx + 1)),
+        lectureText: lectureText,
+        difficulty: level,
+        quizCount: wantCount,
+        profile: profile
+      })
+    }, 35000);
+    if (data && Array.isArray(data.quiz) && data.quiz.length) {
+      if (!lecExamQuestions[lecIdx]) lecExamQuestions[lecIdx] = {};
+      lecExamQuestions[lecIdx][level] = data.quiz;
+    } else {
+      throw new Error('empty_quiz');
+    }
+  } catch (e) {
+    var fallback = getLessonQuestions(lecIdx).map(function (x) { return x.item; });
+    if (!fallback.length && review.quiz && review.quiz.length) fallback = review.quiz.slice(0, wantCount);
+    if (!lecExamQuestions[lecIdx]) lecExamQuestions[lecIdx] = {};
+    lecExamQuestions[lecIdx][level] = fallback;
+    toast(lang === 'ar' ? 'تم تحميل أسئلة المحاضرة المتاحة مؤقتاً' : 'Loaded available lecture questions');
+  } finally {
+    lecExamBusy[lecIdx] = false;
+    renderLectures();
+  }
+}
+
+document.addEventListener('click', function (ev) {
+  var startBtn = ev.target.closest('[data-start-lec-exam]');
+  if (startBtn) {
+    startLectureExam(Number(startBtn.getAttribute('data-start-lec-exam')), startBtn.getAttribute('data-lvl'));
+    return;
+  }
+  var optBtn = ev.target.closest('[data-lex]');
+  if (optBtn) {
+    var li = Number(optBtn.getAttribute('data-lex'));
+    var lvl = optBtn.getAttribute('data-lvl');
+    var lk = Number(optBtn.getAttribute('data-lk'));
+    var la = Number(optBtn.getAttribute('data-la'));
+    var k = li + '_' + lvl;
+    if (!lecExamAns[k]) lecExamAns[k] = {};
+    if (lecExamAns[k][lk] !== undefined) return;
+    lecExamAns[k][lk] = la;
+    var qs = (lecExamQuestions[li] && lecExamQuestions[li][lvl]) || [];
+    var item = qs[lk];
+    var ok = item ? (item.type === 'tf' ? (la === (item.answer ? 0 : 1)) : (la === item.answer)) : false;
+    toast(encourage(ok));
+    renderLectures();
+    return;
+  }
+  var retryBtn = ev.target.closest('[data-retry-lec-wrong]');
+  if (retryBtn) {
+    var ri = Number(retryBtn.getAttribute('data-retry-lec-wrong'));
+    var rlvl = retryBtn.getAttribute('data-lvl');
+    var rk = ri + '_' + rlvl;
+    var rqs = (lecExamQuestions[ri] && lecExamQuestions[ri][rlvl]) || [];
+    var oldAns = lecExamAns[rk] || {};
+    var nextAns = {};
+    rqs.forEach(function (item, idx) {
+      var correct = item.type === 'tf' ? (item.answer ? 0 : 1) : item.answer;
+      if (oldAns[idx] === correct) nextAns[idx] = oldAns[idx];
+    });
+    lecExamAns[rk] = nextAns;
+    renderLectures();
+    return;
+  }
+  var openLqBtn = ev.target.closest('[data-open-lq]');
+  if (openLqBtn) {
+    startLectureExam(Number(openLqBtn.getAttribute('data-open-lq')), 'easy');
+    return;
+  }
+});
+
+/* ============ Student Login + Persistent Reviews + Optional Cloud Sync ============ */
+var syncTimer = null;
+function simpleHash(str) {
+  var h = 5381, s = String(str || '');
+  for (var i = 0; i < s.length; i++) h = ((h << 5) + h) + s.charCodeAt(i);
+  return 'mh_' + (h >>> 0).toString(16);
+}
+function updateAcctUI() {
+  var acct = getCurrentAccount();
+  var btn = $('acctBtn');
+  if (btn) {
+    btn.textContent = acct
+      ? ('👤 ' + (acct.name || acct.key))
+      : (lang === 'ar' ? '👤 تسجيل الدخول' : '👤 Sign In');
+  }
+  if ($('acctLoggedIn') && $('acctLoggedOut')) {
+    $('acctLoggedIn').hidden = !acct;
+    $('acctLoggedOut').hidden = Boolean(acct);
+    if (acct) {
+      $('acctDisplayName').textContent = acct.name || acct.key;
+      $('acctDisplayKey').textContent = acct.key;
+      $('acctStatsPill').textContent = reviews().length + (lang === 'ar' ? ' مراجعة محفوظة' : ' saved reviews');
+    }
+  }
+  renderHistory();
+}
+function openAcctModal() {
+  $('acctErr').hidden = true;
+  updateAcctUI();
+updateStreak();
+  $('acctModal').hidden = false;
+}
+function closeAcctModal() { $('acctModal').hidden = true; }
+
+async function pullCloudSync(acct) {
+  if (!acct || !acct.key) return false;
+  try {
+    var r = await fetch('/api/sync?studentKey=' + encodeURIComponent(acct.key) + '&pinHash=' + encodeURIComponent(acct.pinHash || ''));
+    if (!r.ok) return false;
+    var d = await r.json();
+    if (!d.enabled) {
+      if ($('acctSyncStatus')) $('acctSyncStatus').textContent = lang === 'ar' ? '💾 محفوظ محلياً على الجهاز' : '💾 Saved locally';
+      return false;
+    }
+    if ($('acctSyncStatus')) $('acctSyncStatus').textContent = lang === 'ar' ? '☁️ متزامن سحابياً' : '☁️ Cloud synced';
+    if (d.found) {
+      if (Array.isArray(d.reviews) && d.reviews.length) {
+        var local = reviews();
+        var merged = d.reviews.slice();
+        var seen = {};
+        merged.forEach(function (x) { seen[x.id] = true; });
+        local.forEach(function (x) { if (!seen[x.id]) merged.push(x); });
+        safeSet(acctKey('reviews'), merged);
+      }
+      if (d.mastery && typeof d.mastery === 'object') {
+        safeSet(acctKey('mastery'), Object.assign({}, getMasteryMap(), d.mastery));
+      }
+      if (d.profile && typeof d.profile === 'object') {
+        profile = Object.assign({}, profile, d.profile);
+        safeSet('modx_profile', profile);
+      }
+      updateAcctUI();
+    }
+    return true;
+  } catch (e) { return false; }
+}
+async function pushCloudSync() {
+  var acct = getCurrentAccount();
+  if (!acct || !acct.key) return;
+  try {
+    var r = await fetch('/api/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        studentKey: acct.key,
+        pinHash: acct.pinHash || '',
+        profile: profile,
+        reviews: reviews(),
+        mastery: getMasteryMap()
+      })
+    });
+    if (r.ok) {
+      var d = await r.json();
+      if ($('acctSyncStatus')) {
+        $('acctSyncStatus').textContent = d.enabled
+          ? (lang === 'ar' ? '☁️ تم الحفظ سحابياً' : '☁️ Saved to cloud')
+          : (lang === 'ar' ? '💾 محفوظ محلياً على الجهاز' : '💾 Saved locally');
+      }
+    }
+  } catch (e) {}
+}
+function scheduleCloudSync() {
+  if (!getCurrentAccount()) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(pushCloudSync, 900);
+}
+
+$('acctBtn').addEventListener('click', openAcctModal);
+if ($('histAcctBtn')) $('histAcctBtn').addEventListener('click', openAcctModal);
+$('acctClose').addEventListener('click', closeAcctModal);
+$('acctModal').addEventListener('click', function (e) { if (e.target === this) closeAcctModal(); });
+
+$('acctLoginBtn').addEventListener('click', async function () {
+  var rawKey = $('acctKeyInput').value.trim().toLowerCase().replace(/[^a-z0-9@._-]/g, '');
+  var name = $('acctNameInput').value.trim() || rawKey;
+  var pin = $('acctPinInput').value.trim();
+  if (rawKey.length < 2) {
+    $('acctErr').textContent = lang === 'ar' ? 'اكتب اسم مستخدم أو إيميل صحيح (حرفين على الأقل).' : 'Enter a valid username or email.';
+    $('acctErr').hidden = false;
+    return;
+  }
+  if (pin.length < 4) {
+    $('acctErr').textContent = lang === 'ar' ? 'اكتب رمز سري بسيط (4 أحرف أو أرقام على الأقل).' : 'Enter a PIN/password (4+ chars).';
+    $('acctErr').hidden = false;
+    return;
+  }
+  var pinHash = simpleHash(pin);
+  var existingGuestReviews = safeGet('modx_reviews', []);
+  var existingGuestMastery = safeGet('modx_mastery', {});
+  var acct = { key: rawKey, name: name, pinHash: pinHash };
+
+  safeSet('modx_current_acct', acct);
+  if (name) {
+    profile.name = name;
+    saveProfile();
+    if ($('name')) $('name').value = name;
+  }
+  var curRevs = reviews();
+  if (Array.isArray(existingGuestReviews) && existingGuestReviews.length) {
+    var seen = {};
+    curRevs.forEach(function (x) { seen[x.id] = true; });
+    existingGuestReviews.forEach(function (x) { if (!seen[x.id]) curRevs.push(x); });
+    safeSet(acctKey('reviews'), curRevs);
+  }
+  if (existingGuestMastery && Object.keys(existingGuestMastery).length) {
+    safeSet(acctKey('mastery'), Object.assign({}, existingGuestMastery, getMasteryMap()));
+  }
+  $('acctErr').hidden = true;
+  await pullCloudSync(acct);
+  pushCloudSync();
+  updateAcctUI();
+  toast(lang === 'ar' ? 'أهلاً بيك يا ' + name + '! حسابك ومراجعاتك اتحفظوا 🎉' : 'Welcome ' + name + '! Your reviews are saved 🎉');
+});
+
+$('acctSyncNowBtn').addEventListener('click', async function () {
+  var ok = await pullCloudSync(getCurrentAccount());
+  await pushCloudSync();
+  toast(ok ? (lang === 'ar' ? 'تمت المزامنة بنجاح!' : 'Synced!') : (lang === 'ar' ? 'بياناتك محفوظة بأمان على جهازك 💾' : 'Data saved safely on this device 💾'));
+});
+
+$('acctExportBtn').addEventListener('click', function () {
+  var payload = {
+    app: 'MoDx Smart Study Platform',
+    exportedAt: new Date().toISOString(),
+    account: getCurrentAccount(),
+    profile: profile,
+    reviews: reviews(),
+    mastery: getMasteryMap()
+  };
+  var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'modx_reviews_backup.json';
+  a.click();
+  toast(lang === 'ar' ? 'تم تحميل النسخة الاحتياطية!' : 'Backup downloaded!');
+});
+
+$('acctImportInput').addEventListener('change', function () {
+  var f = this.files && this.files[0];
+  if (!f) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    try {
+      var data = JSON.parse(String(reader.result || '{}'));
+      if (Array.isArray(data.reviews)) safeSet(acctKey('reviews'), data.reviews);
+      if (data.mastery) safeSet(acctKey('mastery'), data.mastery);
+      if (data.profile) { profile = Object.assign({}, profile, data.profile); saveProfile(); }
+      updateAcctUI();
+      scheduleCloudSync();
+      toast(lang === 'ar' ? 'تم استرجاع كل مراجعاتك بنجاح! 🎉' : 'All reviews restored! 🎉');
+    } catch (e) {
+      toast(lang === 'ar' ? 'ملف النسخة الاحتياطية غير صالح.' : 'Invalid backup file.');
+    }
+  };
+  reader.readAsText(f);
+  this.value = '';
+});
+
+$('acctLogoutBtn').addEventListener('click', function () {
+  safeSet('modx_current_acct', null);
+  updateAcctUI();
+  toast(lang === 'ar' ? 'تم تسجيل الخروج (بياناتك لسه محفوظة).' : 'Logged out (data kept safe).');
+});
+
+/* ============ Study Streak Tracker ============ */
+function updateStreak() {
+  var today = new Date().toISOString().slice(0, 10);
+  var s = safeGet(acctKey('streak'), { count: 0, last: '' });
+  if (s.last !== today) {
+    var yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    s.count = (s.last === yesterday) ? (Number(s.count || 0) + 1) : 1;
+    s.last = today;
+    safeSet(acctKey('streak'), s);
+  }
+  if ($('streakPill')) {
+    $('streakPill').textContent = '🔥 ' + (s.count || 1) + (lang === 'ar' ? ' يوم مذاكرة' : 'd streak');
+  }
+}
+
+/* ============ Interactive Video Lecture Player (Canvas + Synced Egyptian Audio) ============ */
+var vidAudio = null, vidRaf = null, vidState = { lec: null, idx: 0, script: '', slides: [], isFemale: false };
+
+function buildVideoSlides(lec) {
+  var isF = voice.gender === 'female';
+  var docName = lang === 'ar' ? (isF ? 'د. جيسي' : 'د. مودكس') : (isF ? 'Dr. Jessy' : 'Dr. MoDx');
+  var slides = [
+    {
+      badge: lang === 'ar' ? 'مقدمة المحاضرة' : 'Lecture Intro',
+      title: lec.title || '',
+      bullets: [lang === 'ar' ? ('أهلاً بيك مع ' + docName + ' — جاهز تفهم الدرس ببساطة؟') : ('Welcome with ' + docName + ' — ready to master this lesson?')],
+      tip: lang === 'ar' ? 'ركّز وخد نفس… هنفهمها بهزار وبساطة!' : 'Relax and focus — we will make this super easy!'
+    }
+  ];
+  if (lec.summary) {
+    slides.push({
+      badge: lang === 'ar' ? 'الفكرة الأساسية' : 'Big Idea',
+      title: lang === 'ar' ? 'إيه الحكاية ببساطة؟' : 'What is it really about?',
+      bullets: [String(lec.summary).slice(0, 260)],
+      tip: lang === 'ar' ? 'افهم الفكرة الأول قبل ما تحفظ كلمة!' : 'Understand the core idea first!'
+    });
+  }
+  if (Array.isArray(lec.concepts) && lec.concepts.length) {
+    slides.push({
+      badge: lang === 'ar' ? 'أهم المفاهيم' : 'Key Concepts',
+      title: lang === 'ar' ? 'النقط اللي لازم تثبت في دماغك' : 'Points to remember',
+      bullets: lec.concepts.slice(0, 4).map(function (x) { return String(x).slice(0, 110); }),
+      tip: lang === 'ar' ? 'لو فهمت النقط دي يبقى عدّيت نص المشوار!' : 'Master these and you are halfway done!'
+    });
+  }
+  if (Array.isArray(lec.definitions) && lec.definitions.length) {
+    slides.push({
+      badge: lang === 'ar' ? 'تعريفات ومصطلحات' : 'Definitions',
+      title: lang === 'ar' ? 'الفرق بين المصطلحات' : 'Key Terms',
+      bullets: lec.definitions.slice(0, 3).map(function (d) { return (d.term || '') + ': ' + String(d.meaning || '').slice(0, 85); }),
+      tip: lang === 'ar' ? 'التعريفات بتيجي كتير في صح وغلط واختياري!' : 'Watch out for these in MCQs!'
+    });
+  }
+  if (Array.isArray(lec.traps) && lec.traps.length) {
+    slides.push({
+      badge: lang === 'ar' ? '⚠️ مطبات الامتحان' : '⚠️ Exam Traps',
+      title: lang === 'ar' ? 'ركز عشان متقعش هنا!' : 'Do not fall for these!',
+      bullets: lec.traps.slice(0, 3).map(function (x) { return String(x).slice(0, 120); }),
+      tip: lang === 'ar' ? 'دكتور الامتحان بيحب يلعب على الحتة دي!' : 'Examiners love testing these traps!'
+    });
+  }
+  return slides;
+}
+
+function wrapCanvasText(ctx, text, maxW, maxLines) {
+  var words = String(text || '').split(/\s+/);
+  var lines = [], line = '';
+  for (var i = 0; i < words.length; i++) {
+    var test = line ? (line + ' ' + words[i]) : words[i];
+    if (ctx.measureText(test).width > maxW && line) {
+      lines.push(line);
+      line = words[i];
+      if (maxLines && lines.length >= maxLines - 1) break;
+    } else {
+      line = test;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function drawVideoFrame() {
+  var canvas = $('vidCanvas');
+  if (!canvas || $('vidModal').hidden) return;
+  var ctx = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  var cs = getComputedStyle(document.documentElement);
+  var bg = cs.getPropertyValue('--bg').trim() || '#09090b';
+  var bg2 = cs.getPropertyValue('--bg2').trim() || '#111113';
+  var txt = cs.getPropertyValue('--text').trim() || '#fafafa';
+  var muted = cs.getPropertyValue('--muted').trim() || '#a1a1aa';
+  var accent = cs.getPropertyValue('--accent').trim() || '#d4af37';
+  var onAcc = cs.getPropertyValue('--on').trim() || '#09090b';
+  var solid = cs.getPropertyValue('--solid').trim() || '#16161a';
+
+  var g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, bg);
+  g.addColorStop(1, bg2);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  var pct = 0;
+  var playing = false;
+  if (vidAudio && vidAudio.duration && isFinite(vidAudio.duration)) {
+    pct = Math.max(0, Math.min(1, vidAudio.currentTime / vidAudio.duration));
+    playing = !vidAudio.paused;
+    $('vidSeek').value = String(pct * 100);
+    $('vidTime').textContent = fmtTime(vidAudio.currentTime) + ' / ' + fmtTime(vidAudio.duration);
+  }
+
+  var slides = vidState.slides.length ? vidState.slides : [{ badge: '', title: '', bullets: [], tip: '' }];
+  var sIdx = Math.min(slides.length - 1, Math.floor(pct * slides.length));
+  var sl = slides[sIdx];
+
+  // Top progress bar
+  ctx.fillStyle = 'rgba(128,128,128,.25)';
+  ctx.fillRect(36, 26, W - 72, 6);
+  ctx.fillStyle = accent;
+  ctx.fillRect(36, 26, (W - 72) * pct, 6);
+
+  // Slide card
+  ctx.fillStyle = solid;
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect ? ctx.roundRect(36, 52, W - 72, 355, 22) : ctx.rect(36, 52, W - 72, 355);
+  ctx.fill();
+  ctx.stroke();
+
+  // Badge pill
+  var isRtl = (review && review.lang === 'ar') || lang === 'ar';
+  ctx.direction = isRtl ? 'rtl' : 'ltr';
+  ctx.textAlign = isRtl ? 'right' : 'left';
+  var xPad = isRtl ? W - 74 : 74;
+
+  ctx.fillStyle = accent;
+  ctx.font = 'bold 20px Cairo, Inter, sans-serif';
+  ctx.fillText(sl.badge || '', xPad, 96);
+
+  // Title
+  ctx.fillStyle = txt;
+  ctx.font = '800 34px Cairo, Inter, sans-serif';
+  var tLines = wrapCanvasText(ctx, sl.title, W - 240, 2);
+  var cy = 148;
+  tLines.forEach(function (ln) { ctx.fillText(ln, xPad, cy); cy += 44; });
+
+  // Bullets
+  ctx.font = '600 22px Cairo, Inter, sans-serif';
+  ctx.fillStyle = txt;
+  cy += 16;
+  (sl.bullets || []).forEach(function (b) {
+    var bLines = wrapCanvasText(ctx, '• ' + b, W - 240, 2);
+    bLines.forEach(function (ln) {
+      if (cy < 355) { ctx.fillText(ln, xPad, cy); cy += 30; }
+    });
+    cy += 8;
+  });
+
+  // Animated Doctor Avatar on corner
+  var avX = isRtl ? 105 : W - 105, avY = 128;
+  var pulseR = playing ? (42 + Math.sin(Date.now() / 140) * 6) : 38;
+  ctx.strokeStyle = accent;
+  ctx.globalAlpha = playing ? 0.45 : 0.2;
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(avX, avY, pulseR, 0, Math.PI * 2); ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = accent;
+  ctx.beginPath(); ctx.arc(avX, avY, 34, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = onAcc;
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 28px Cairo, Arial, sans-serif';
+  ctx.fillText(vidState.isFemale ? 'ج' : 'م', avX, avY + 10);
+
+  // Footer tip inside card
+  ctx.fillStyle = accent;
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 20px Cairo, Inter, sans-serif';
+  ctx.fillText(sl.tip || '', W / 2, 386);
+
+  // Live Subtitle Strip at bottom
+  var words = (vidState.script || '').split(/\s+/).filter(Boolean);
+  var wIdx = words.length ? Math.floor(pct * words.length) : 0;
+  var subStart = Math.max(0, wIdx - 5);
+  var subText = words.slice(subStart, subStart + 12).join(' ');
+  ctx.fillStyle = 'rgba(0,0,0,.62)';
+  ctx.beginPath();
+  ctx.roundRect ? ctx.roundRect(36, 424, W - 72, 74, 14) : ctx.rect(36, 424, W - 72, 74);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 22px Cairo, Inter, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(subText || (lang === 'ar' ? 'جاري تجهيز شرح المحاضرة بالمصري...' : 'Preparing lecture explanation...'), W / 2, 469);
+
+  // Corner Watermark: المصمم MoDx
+  ctx.fillStyle = muted;
+  ctx.font = '600 15px Cairo, Inter, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('المصمم MoDx', 42, 526);
+  ctx.textAlign = 'right';
+  ctx.fillText((sIdx + 1) + ' / ' + slides.length, W - 42, 526);
+
+  if (!$('vidModal').hidden) vidRaf = requestAnimationFrame(drawVideoFrame);
+}
+
+function closeVideoModal() {
+  if (vidAudio) { try { vidAudio.pause(); } catch (e) {} vidAudio = null; }
+  if (vidRaf) { cancelAnimationFrame(vidRaf); vidRaf = null; }
+  $('vidModal').hidden = true;
+}
+
+async function openVideoLecture(lecIdx) {
+  if (!review || !review.lectures || !review.lectures[lecIdx]) return;
+  var lec = review.lectures[lecIdx];
+  closeLecturePlayer();
+  closeVideoModal();
+  var isF = voice.gender === 'female';
+  var docName = lang === 'ar' ? (isF ? 'د. جيسي' : 'د. مودكس') : (isF ? 'Dr. Jessy' : 'Dr. MoDx');
+  vidState = { lec: lec, idx: lecIdx, script: '', slides: buildVideoSlides(lec), isFemale: isF };
+  $('vidModalTitle').textContent = (lang === 'ar' ? '🎬 فيديو شرح: ' : '🎬 Video: ') + (lec.title || '');
+  $('vidSpeakerLabel').textContent = (lang === 'ar' ? 'بصوت ' : 'Voiced by ') + docName;
+  $('vidStatus').textContent = lang === 'ar' ? ('جاري تجهيز فيديو الشرح بصوت ' + docName + '...') : 'Generating video explanation...';
+  $('vidPlayBtn').textContent = '⏳ ...';
+  $('vidModal').hidden = false;
+  drawVideoFrame();
+
+  var rawText = [
+    lec.title || '',
+    lec.summary || '',
+    (lec.concepts || []).join('. '),
+    (lec.definitions || []).map(function (d) { return d.term + ': ' + d.meaning; }).join('. '),
+    (lec.traps || []).join('. ')
+  ].filter(Boolean).join('. ');
+
+  try {
+    var r = await fetch('/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: 'lecture',
+        text: rawText,
+        gender: voice.gender || 'male',
+        studentGender: profile.gender || 'male',
+        studentName: profile.name || '',
+        lang: review.lang || lang
+      })
+    });
+    if (!r.ok) throw new Error('tts_failed');
+    var data = await r.json();
+    vidState.script = data.script || rawText.slice(0, 500);
+    if (data.audioUrl) {
+      vidAudio = new Audio(data.audioUrl);
+      vidAudio.playbackRate = Number($('vidSpeed').value) || 1;
+      vidAudio.addEventListener('play', function () { $('vidPlayBtn').textContent = '⏸ إيقاف'; });
+      vidAudio.addEventListener('pause', function () { $('vidPlayBtn').textContent = '▶ تشغيل'; });
+      vidAudio.addEventListener('ended', function () { $('vidPlayBtn').textContent = '↻ إعادة'; });
+      await vidAudio.play().catch(function () {});
+      $('vidStatus').textContent = lang === 'ar' ? 'استمتع بالشرح! تقدر تقدم أو ترجع براحتك 🎬' : 'Enjoy the lecture! Use controls to seek 🎬';
+    } else {
+      throw new Error('no_audio');
+    }
+  } catch (e) {
+    vidState.script = vidState.script || rawText.slice(0, 450);
+    $('vidPlayBtn').textContent = '▶ تشغيل';
+    $('vidStatus').textContent = lang === 'ar' ? 'اضغط تشغيل للاستماع بالصوت الاحتياطي' : 'Press play for fallback voice';
+    speakBrowser(vidState.script);
+  }
+}
+
+$('vidClose').addEventListener('click', closeVideoModal);
+$('vidModal').addEventListener('click', function (e) { if (e.target === this) closeVideoModal(); });
+$('vidPlayBtn').addEventListener('click', function () {
+  if (!vidAudio) { if (vidState.script) speakBrowser(vidState.script); return; }
+  if (vidAudio.paused) vidAudio.play().catch(function () {});
+  else vidAudio.pause();
+});
+$('vidBack').addEventListener('click', function () {
+  if (vidAudio) vidAudio.currentTime = Math.max(0, vidAudio.currentTime - 10);
+});
+$('vidFwd').addEventListener('click', function () {
+  if (vidAudio && vidAudio.duration) vidAudio.currentTime = Math.min(vidAudio.duration, vidAudio.currentTime + 10);
+});
+$('vidSeek').addEventListener('input', function () {
+  if (vidAudio && vidAudio.duration && isFinite(vidAudio.duration)) {
+    vidAudio.currentTime = (Number(this.value) / 100) * vidAudio.duration;
+  }
+});
+$('vidSpeed').addEventListener('change', function () {
+  if (vidAudio) vidAudio.playbackRate = Number(this.value) || 1;
+});
+
+/* ============ Talk Live to Dr. MoDx / Dr. Jessy ============ */
+var drState = { idx: 0, msgs: [], audio: null, recog: null, busy: false };
+
+function drPersonaInfo() {
+  var isF = voice.gender === 'female';
+  return {
+    persona: isF ? 'dr_jessy' : 'dr_modx',
+    name: lang === 'ar' ? (isF ? 'د. جيسي' : 'د. مودكس') : (isF ? 'Dr. Jessy' : 'Dr. MoDx'),
+    letter: isF ? 'ج' : 'م',
+    isF: isF
+  };
+}
+function stopDrVoice() {
+  if (drState.audio) { try { drState.audio.pause(); } catch (e) {} drState.audio = null; }
+  if (window.speechSynthesis) try { window.speechSynthesis.cancel(); } catch (e) {}
+  if ($('drAvatar')) $('drAvatar').classList.remove('speaking');
+}
+function renderDrLog() {
+  var log = $('drLog');
+  log.innerHTML = drState.msgs.map(function (m) {
+    return '<div class="dr-msg ' + (m.role === 'user' ? 'user' : 'doc') + '" dir="auto">' + esc(m.content) + '</div>';
+  }).join('') + (drState.busy ? '<div class="dr-msg doc muted">...</div>' : '');
+  log.scrollTop = log.scrollHeight;
+}
+async function speakDrReply(text) {
+  stopDrVoice();
+  var info = drPersonaInfo();
+  $('drAvatar').classList.add('speaking');
+  try {
+    var r = await fetch('/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text: text,
+        gender: info.isF ? 'female' : 'male',
+        lang: review ? review.lang : lang
+      })
+    });
+    if (!r.ok) throw new Error('tts_fail');
+    var blob = await r.blob();
+    var url = URL.createObjectURL(blob);
+    drState.audio = new Audio(url);
+    drState.audio.addEventListener('ended', function () { $('drAvatar').classList.remove('speaking'); });
+    drState.audio.addEventListener('pause', function () { $('drAvatar').classList.remove('speaking'); });
+    await drState.audio.play();
+  } catch (e) {
+    $('drAvatar').classList.remove('speaking');
+    speakBrowser(text);
+  }
+}
+function openDrModal(lecIdx) {
+  if (!review || !review.lectures || !review.lectures[lecIdx]) return;
+  stopDrVoice();
+  closeVideoModal();
+  var lec = review.lectures[lecIdx];
+  var info = drPersonaInfo();
+  drState.idx = lecIdx;
+  drState.msgs = [{
+    role: 'assistant',
+    content: lang === 'ar'
+      ? ('أهلاً يا ' + ((profile.name || '').trim().split(/\s+/)[0] || 'بطل') + '! معاك ' + info.name + ' 😄 قولي إيه الحتة اللي واقفة معاك في "' + (lec.title || 'المحاضرة') + '" وهفهمهالك بطريقتي من غير ما أقرأ المكتوب!')
+      : ('Hey! ' + info.name + ' here 😄 Tell me which part of "' + (lec.title || 'this lecture') + '" feels tricky and I will explain it in plain everyday talk!')
+  }];
+  $('drAvatar').textContent = info.letter;
+  $('drModalTitle').textContent = info.name;
+  $('drLecLabel').textContent = lec.title || '';
+  renderDrLog();
+  $('drModal').hidden = false;
+  speakDrReply(drState.msgs[0].content);
+}
+async function sendDrMsg(text) {
+  text = String(text || '').trim();
+  if (!text || drState.busy || !review || !review.lectures[drState.idx]) return;
+  var lec = review.lectures[drState.idx];
+  var info = drPersonaInfo();
+  drState.msgs.push({ role: 'user', content: text });
+  drState.busy = true;
+  $('drInput').value = '';
+  renderDrLog();
+  var lecCtx = [
+    lec.title || '',
+    lec.summary || '',
+    (lec.concepts || []).join('\n'),
+    (lec.definitions || []).map(function (d) { return d.term + ': ' + d.meaning; }).join('\n'),
+    (lec.traps || []).join('\n')
+  ].filter(Boolean).join('\n');
+  try {
+    var data = await api('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        persona: info.persona,
+        lectureTitle: lec.title || '',
+        lang: review.lang || lang,
+        profile: profile,
+        context: lecCtx,
+        messages: drState.msgs.slice(-8)
+      })
+    }, 30000);
+    var reply = (data && data.reply) ? data.reply : (lang === 'ar' ? 'معلش حصل تعليق بسيط، قول سؤالك تاني!' : 'Oops, slight hiccup — ask me again!');
+    drState.msgs.push({ role: 'assistant', content: reply });
+    drState.busy = false;
+    renderDrLog();
+    speakDrReply(reply);
+  } catch (e) {
+    drState.busy = false;
+    var errMsg = lang === 'ar' ? 'معلش الشبكة بتهزر شوية 😄 جرب تسألني تاني دلوقتي.' : 'Connection hiccup 😄 Try asking again.';
+    drState.msgs.push({ role: 'assistant', content: errMsg });
+    renderDrLog();
+  }
+}
+
+$('drClose').addEventListener('click', function () { stopDrVoice(); $('drModal').hidden = true; });
+$('drModal').addEventListener('click', function (e) { if (e.target === this) { stopDrVoice(); $('drModal').hidden = true; } });
+$('drStopVoiceBtn').addEventListener('click', stopDrVoice);
+$('drSendBtn').addEventListener('click', function () { sendDrMsg($('drInput').value); });
+$('drInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') sendDrMsg(this.value); });
+
+$('drMicBtn').addEventListener('click', function () {
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    toast(lang === 'ar' ? 'المتصفح مش بيدعم الميكروفون، اكتب سؤالك عادي!' : 'Voice input not supported — type your question!');
+    return;
+  }
+  if (drState.recog) {
+    try { drState.recog.stop(); } catch (e) {}
+    drState.recog = null;
+    $('drMicBtn').classList.remove('rec');
+    return;
+  }
+  stopDrVoice();
+  var recog = new SR();
+  recog.lang = lang === 'ar' ? 'ar-EG' : 'en-US';
+  recog.interimResults = false;
+  drState.recog = recog;
+  $('drMicBtn').classList.add('rec');
+  recog.onresult = function (ev) {
+    var transcript = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : '';
+    if (transcript) sendDrMsg(transcript);
+  };
+  recog.onerror = function () { $('drMicBtn').classList.remove('rec'); drState.recog = null; };
+  recog.onend = function () { $('drMicBtn').classList.remove('rec'); drState.recog = null; };
+  recog.start();
+});
+
+document.addEventListener('click', function (ev) {
+  var vb = ev.target.closest('[data-open-video]');
+  if (vb) { openVideoLecture(Number(vb.getAttribute('data-open-video'))); return; }
+  var db = ev.target.closest('[data-talk-dr]');
+  if (db) { openDrModal(Number(db.getAttribute('data-talk-dr'))); return; }
+});
+
+/* ============ Centered Motivation Popup ============ */
+var centerPopTimer = null;
+function showCenterPop(msg) {
+  var wrap = $('centerPop'), card = $('centerPopCard');
+  if (!wrap || !card) return;
+  card.textContent = msg;
+  wrap.hidden = false;
+  clearTimeout(centerPopTimer);
+  centerPopTimer = setTimeout(function () { wrap.hidden = true; }, 1600);
+}
+function wittyPraise() {
+  var nm = (profile.name || '').trim().split(/\s+/)[0] || (profile.gender === 'female' ? 'شاطرة' : 'بطل');
+  var list = lang === 'ar'
+    ? ['🔥 عاش يا ' + nm + '! إجابة صح!', '👑 عالمي والله يا ' + nm + '!', '💯 برنس يا ' + nm + ' — كمّل!', '⚡ دماغ شغالة نار يا ' + nm + '!', '🌟 أحسنت يا ' + nm + '! بتقفلها!']
+    : ['🔥 Awesome ' + nm + '!', '👑 Nailed it!', '💯 Pure genius!', '⚡ On fire!'];
+  return list[Math.floor(Math.random() * list.length)];
+}
+function shuffleArr(arr) {
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+
+/* ============ Live Voice Memo Recorder (for when student has no PDF or images) ============ */
+var voiceRec = null, voiceChunks = [], voiceStream = null;
+if ($('recVoiceBtn')) {
+  $('recVoiceBtn').addEventListener('click', async function () {
+    if (voiceRec && voiceRec.state === 'recording') {
+      voiceRec.stop();
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      toast(lang === 'ar' ? 'المتصفح مش بيدعم تسجيل الصوت مباشرة — ارفع ملف صوت جاهز.' : 'Mic recording not supported here.');
+      return;
+    }
+    try {
+      voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      voiceChunks = [];
+      voiceRec = new MediaRecorder(voiceStream);
+      voiceRec.ondataavailable = function (e) { if (e.data && e.data.size) voiceChunks.push(e.data); };
+      voiceRec.onstop = function () {
+        var blob = new Blob(voiceChunks, { type: voiceRec.mimeType || 'audio/webm' });
+        var fname = 'voice_note_' + new Date().toTimeString().slice(0, 8).replace(/:/g, '-') + '.webm';
+        var vf = new File([blob], fname, { type: blob.type });
+        addFiles([vf]);
+        if (voiceStream) { voiceStream.getTracks().forEach(function (tr) { tr.stop(); }); voiceStream = null; }
+        $('recVoiceBtn').classList.remove('rec');
+        $('recVoiceBtn').textContent = '🎙️ سجّل فويس شرح (لو معندكش PDF أو صور)';
+        $('recVoiceStatus').textContent = lang === 'ar' ? 'تمت إضافة الفويس للقائمة ✓' : 'Voice note added ✓';
+      };
+      voiceRec.start();
+      $('recVoiceBtn').classList.add('rec');
+      $('recVoiceBtn').textContent = '⏹ إيقاف التسجيل وحفظ الفويس';
+      $('recVoiceStatus').textContent = lang === 'ar' ? '🔴 بيسجّل الآن... اتكلم عن الدرس براحتك' : '🔴 Recording...';
+    } catch (e) {
+      toast(lang === 'ar' ? 'اسمح للموقع باستخدام الميكروفون عشان يسجّل الفويس.' : 'Please allow microphone access.');
+    }
+  });
+}
+
+/* ============ LOCKED 3-Level Exam Hall (سهل -> معقول -> الدحيح + Final Genius Exam) ============ */
+var lockExam = {
+  active: false,
+  isFinal: false,
+  lecIdx: 0,
+  level: 'easy',
+  questions: [],
+  ans: {},
+  round: 1,
+  wrongPool: []
+};
+var LOCK_ORDER = ['easy', 'reasonable', 'genius'];
+var LOCK_LABELS = {
+  easy: { ar: 'سهل (5 أسئلة)', en: 'Easy (5)' },
+  reasonable: { ar: 'معقول (8 أسئلة)', en: 'Reasonable (8)' },
+  genius: { ar: 'الدحيح (15 سؤال)', en: 'Genius (15)' }
+};
+
+function renderLockExam() {
+  if (!lockExam.active) return;
+  $('examLockModal').hidden = false;
+  var nm = (profile.name || '').trim().split(/\s+/)[0] || (profile.gender === 'female' ? 'شاطرة' : 'بطل');
+  var lbl = LOCK_LABELS[lockExam.level] ? LOCK_LABELS[lockExam.level][lang === 'ar' ? 'ar' : 'en'] : lockExam.level;
+  $('examLockTitle').textContent = lockExam.isFinal
+    ? (lang === 'ar' ? '🚀 الاختبار الشامل — مستوى الدحيح' : '🚀 Final Genius Exam')
+    : (lang === 'ar' ? ('🎯 امتحان المحاضرة ' + (lockExam.lecIdx + 1) + ' — ' + lbl) : ('🎯 Lecture ' + (lockExam.lecIdx + 1) + ' — ' + lbl));
+  $('examLockSub').textContent = lockExam.round > 1
+    ? (lang === 'ar' ? 'جولة مراجعة الأخطاء (مترتبة عشوائياً) — كمّل لحد ما تجيبهم كلهم صح!' : 'Shuffled wrong-questions retry round!')
+    : (lang === 'ar' ? 'كل سؤال محسوب — ركّز يا ' + nm : 'Focus and take your time!');
+
+  var qs = lockExam.questions;
+  var answered = Object.keys(lockExam.ans).length;
+  var pct = qs.length ? Math.round((answered / qs.length) * 100) : 0;
+  $('examLockBar').style.width = pct + '%';
+
+  var revT = T[(review && review.lang) || lang];
+  var right = 0, wrongItems = [];
+  var html = qs.map(function (item, k) {
+    var opts = item.type === 'tf' ? [revT.t, revT.f] : (item.options || []);
+    var correct = item.type === 'tf' ? (item.answer ? 0 : 1) : item.answer;
+    var picked = lockExam.ans[k];
+    var hasAns = picked !== undefined;
+    if (hasAns) {
+      if (picked === correct) right++;
+      else wrongItems.push(item);
+    }
+    return '<div class="q" style="margin-top:8px"><p><strong>' + (k + 1) + '. ' + esc(item.q) + '</strong></p>' +
+      opts.map(function (o_, j) {
+        var cls = hasAns ? (j === correct ? ' right' : j === picked ? ' wrong' : '') : '';
+        var mark = hasAns ? (j === correct ? '✓ ' : j === picked ? '✗ ' : '') : '';
+        return '<button type="button" class="btn opt' + cls + '" data-lock-k="' + k + '" data-lock-a="' + j + '"' + (hasAns ? ' disabled' : '') + '>' + mark + esc(o_) + '</button>';
+      }).join('') +
+      (hasAns && picked !== correct
+        ? '<p class="note err" style="margin-top:6px"><strong>' + (lang === 'ar' ? 'غلطت هنا ليه؟ ' : 'Why: ') + '</strong>' + esc(item.explanation || '') + '</p>'
+        : (hasAns ? '<p class="muted" style="margin-top:6px">' + esc(item.explanation || '') + '</p>' : '')) +
+      '</div>';
+  }).join('');
+
+  if (qs.length && answered >= qs.length) {
+    if (wrongItems.length === 0) {
+      if (!lockExam.isFinal && review) setMastery(review.id, lockExam.lecIdx, lockExam.level);
+      var nextLvl = (!lockExam.isFinal) ? LOCK_ORDER[LOCK_ORDER.indexOf(lockExam.level) + 1] : '';
+      if (nextLvl) {
+        html += '<div class="victory-card"><h4>' + (lang === 'ar' ? '🎉 عاش يا ' + nm + '! خلصت مستوى ' + lbl + ' 100%!' : '🎉 Passed ' + lbl + '!') + '</h4>' +
+          '<p class="muted">' + (lang === 'ar' ? 'لسه القاعة مقفولة — جاهز للمستوى الأقوى؟' : 'Ready for the next harder level?') + '</p>' +
+          '<button type="button" class="btn primary" data-lock-next-lvl="' + nextLvl + '" style="margin-top:10px">' + (lang === 'ar' ? '🔥 يلا على المستوى اللي بعدو: ' + LOCK_LABELS[nextLvl].ar : '🔥 Next Level') + '</button></div>';
+      } else {
+        $('examLockBadge').textContent = lang === 'ar' ? '✅ تم فتح القفل!' : '✅ Unlocked!';
+        $('examLockBadge').style.background = 'var(--ok)';
+        html += '<div class="victory-card"><h4>' + (lang === 'ar' ? '👑 أسطورة يا ' + nm + '! خلّصت مستوى الدحيح بالكامل!' : '👑 Legend! Genius level mastered!') + '</h4>' +
+          '<p class="muted">' + (lang === 'ar' ? 'كده بقيت جاهز تدخل الامتحان الحقيقي وأنت مطمن جداً!' : 'You are ready for the real exam!') + '</p>' +
+          '<div class="row" style="justify-content:center;margin-top:10px">' +
+            '<button type="button" class="btn primary" id="lockFinishCloseBtn">' + (lang === 'ar' ? '✅ خروج والعودة للمحاضرة' : '✅ Done & Return') + '</button>' +
+          '</div></div>';
+      }
+    } else {
+      lockExam.wrongPool = wrongItems;
+      html += '<div class="victory-card" style="border-color:var(--bad)"><h4>' + (lang === 'ar' ? 'جبت ' + right + '/' + qs.length + ' — عندك ' + wrongItems.length + ' سؤال محتاج يتثبّت!' : right + '/' + qs.length + ' — ' + wrongItems.length + ' to retry!') + '</h4>' +
+        '<p class="muted">' + (lang === 'ar' ? 'هنجيبلك الأسئلة اللي غلطت فيها مترتبة بشكل عشوائي لحد ما تجيبها كلها صح وتفهمها 100%.' : 'We shuffled your mistakes so you can master every one!') + '</p>' +
+        '<button type="button" class="btn primary" id="lockRetryShuffledBtn" style="margin-top:10px">' + (lang === 'ar' ? '🔁 راجع غلطاتي عشوائياً (' + wrongItems.length + ')' : '🔁 Retry Shuffled Mistakes') + '</button></div>';
+    }
+  }
+  $('examLockBody').innerHTML = html;
+}
+
+async function openLockedLectureExam(lecIdx, level, isFinal) {
+  if (!review || !review.lectures || !review.lectures.length) return;
+  lockExam = {
+    active: true,
+    isFinal: Boolean(isFinal),
+    lecIdx: lecIdx,
+    level: isFinal ? 'genius' : (LOCK_ORDER.indexOf(level) >= 0 ? level : 'easy'),
+    questions: [],
+    ans: {},
+    round: 1,
+    wrongPool: []
+  };
+  $('examLockBadge').textContent = lang === 'ar' ? '🔒 مقفول حتى إنهاء الدحيح' : '🔒 Locked until Genius passed';
+  $('examLockBadge').style.background = 'var(--bad)';
+  $('examLockBody').innerHTML = '<div class="bar busy"><i style="width:100%"></i></div><p class="muted" style="text-align:center">' + (lang === 'ar' ? 'جاري تجهيز أسئلة الامتحان الحقيقي...' : 'Preparing real exam questions...') + '</p>';
+  $('examLockModal').hidden = false;
+
+  var levelCounts = { easy: 5, reasonable: 8, genius: 15 };
+  var wantCount = levelCounts[lockExam.level] || 5;
+  var sourceText = isFinal
+    ? review.lectures.map(lectureSpeech).join('\n\n').slice(0, 18000)
+    : lectureSpeech(review.lectures[lecIdx]);
+  var sourceTitle = isFinal ? (review.title || 'Full Course') : (review.lectures[lecIdx].title || '');
+
+  try {
+    var data = await api('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: 'lecture_quiz',
+        lang: review.lang || lang,
+        lectureTitle: sourceTitle,
+        lectureText: sourceText,
+        difficulty: lockExam.level,
+        quizCount: wantCount,
+        profile: profile
+      })
+    }, 35000);
+    if (data && Array.isArray(data.quiz) && data.quiz.length) {
+      lockExam.questions = data.quiz;
+    } else throw new Error('empty');
+  } catch (e) {
+    var fb = isFinal ? (review.quiz || []).slice(0, wantCount) : getLessonQuestions(lecIdx).map(function (x) { return x.item; });
+    if (!fb.length && review.quiz && review.quiz.length) fb = review.quiz.slice(0, wantCount);
+    lockExam.questions = fb;
+  }
+  startExamPacingTimer(lockExam.level, lockExam.questions.length);
+  renderLockExam();
+}
+
+// Block Escape key inside locked exam
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && lockExam.active) {
+    e.preventDefault();
+    showCenterPop(lang === 'ar' ? '🔒 مينفعش تطلع غير لما تخلّص مستوى الدحيح!' : '🔒 Finish Genius level to exit!');
+  }
+});
+
+document.addEventListener('click', function (ev) {
+  var lkBtn = ev.target.closest('[data-lock-k]');
+  if (lkBtn && lockExam.active) {
+    var k = Number(lkBtn.getAttribute('data-lock-k'));
+    var a = Number(lkBtn.getAttribute('data-lock-a'));
+    if (lockExam.ans[k] !== undefined) return;
+    lockExam.ans[k] = a;
+    var item = lockExam.questions[k];
+    var ok = item ? (item.type === 'tf' ? (a === (item.answer ? 0 : 1)) : (a === item.answer)) : false;
+    if (ok) showCenterPop(wittyPraise());
+    renderLockExam();
+    return;
+  }
+  if (ev.target.closest('#lockRetryShuffledBtn')) {
+    lockExam.questions = shuffleArr(lockExam.wrongPool);
+    lockExam.ans = {};
+    lockExam.round++;
+    lockExam.wrongPool = [];
+    startExamPacingTimer(lockExam.level, lockExam.questions.length);
+    renderLockExam();
+    return;
+  }
+  var nextLvlBtn = ev.target.closest('[data-lock-next-lvl]');
+  if (nextLvlBtn) {
+    openLockedLectureExam(lockExam.lecIdx, nextLvlBtn.getAttribute('data-lock-next-lvl'), false);
+    return;
+  }
+  if (ev.target.closest('#lockFinishCloseBtn')) {
+    lockExam.active = false;
+    clearInterval(examTimerInt);
+    $('examLockModal').hidden = true;
+    renderLectures();
+    renderHistory();
+    return;
+  }
+  var startFinal = ev.target.closest('[data-start-final-exam]');
+  if (startFinal) {
+    openLockedLectureExam(0, 'genius', true);
+    return;
+  }
+  var startLecBtn = ev.target.closest('[data-start-lec-exam]');
+  if (startLecBtn) {
+    openLockedLectureExam(Number(startLecBtn.getAttribute('data-start-lec-exam')), startLecBtn.getAttribute('data-lvl'), false);
+    return;
+  }
+  // Night-Before-Exam Revision Mode
+  var nrBtn = ev.target.closest('[data-night-rev]');
+  if (nrBtn) {
+    var id = nrBtn.getAttribute('data-night-rev');
+    var found = reviews().filter(function (r) { return r.id === id; })[0];
+    if (found) {
+      review = found;
+      review.done = [];
+      currentPage = 0;
+      safeSet('modx_current', review);
+      renderReview();
+      showTab('lectures');
+      showCenterPop(lang === 'ar' ? '🌙 مراجعة ليلة الامتحان — ابدأ من الأول بثقة!' : '🌙 Night-before-exam fresh review!');
+    }
+    return;
+  }
+});
+
+/* ============ Essay / Law Practice + Notebook Photo Grader (/api/grade) ============ */
+var essayCtx = { lecIdx: 0, formula: '', problems: [] };
+function closeEssayModal() { $('essayModal').hidden = true; }
+$('essayClose').addEventListener('click', closeEssayModal);
+$('essayModal').addEventListener('click', function (e) { if (e.target === this) closeEssayModal(); });
+
+async function openEssayPractice(lecIdx) {
+  if (!review || !review.lectures || !review.lectures[lecIdx]) return;
+  var lec = review.lectures[lecIdx];
+  essayCtx.lecIdx = lecIdx;
+  $('essayModalTitle').textContent = (lang === 'ar' ? '✍️ مقالي وقوانين: ' : '✍️ Essay & Formulas: ') + (lec.title || '');
+  $('essayBody').innerHTML = '<div class="bar busy"><i style="width:100%"></i></div><p class="muted">' + (lang === 'ar' ? 'جاري شرح القانون وتجهيز 3 أسئلة تطبيق...' : 'Loading formula explanation and practice problems...') + '</p>';
+  $('essayModal').hidden = false;
+
+  try {
+    var data = await api('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: 'essay_practice',
+        lang: review.lang || lang,
+        lectureTitle: lec.title || '',
+        lectureText: lectureSpeech(lec)
+      })
+    }, 30000);
+    essayCtx.formula = data.formulaExplain || '';
+    essayCtx.problems = Array.isArray(data.problems) ? data.problems : [];
+  } catch (e) {
+    essayCtx.formula = (lec.formulas && lec.formulas.length) ? lec.formulas.join('\n') : (lec.summary || '');
+    essayCtx.problems = [{ q: (lang === 'ar' ? 'اشرح الفكرة الرئيسية في المحاضرة بأسلوبك مع مثال.' : 'Explain the main idea in your own words with an example.'), hint: '' }];
+  }
+
+  $('essayBody').innerHTML =
+    '<div class="glass" style="padding:12px"><h4>' + (lang === 'ar' ? '📘 شرح القانون / الفكرة الأساسية' : '📘 Law / Core Principle') + '</h4><p style="white-space:pre-wrap">' + esc(essayCtx.formula) + '</p></div>' +
+    essayCtx.problems.map(function (pr, idx) {
+      return '<div class="glass stack" style="padding:12px">' +
+        '<strong>' + (lang === 'ar' ? 'سؤال ' + (idx + 1) + ': ' : 'Problem ' + (idx + 1) + ': ') + esc(pr.q) + '</strong>' +
+        (pr.hint ? '<span class="muted">💡 ' + esc(pr.hint) + '</span>' : '') +
+        '<textarea id="essayAns-' + idx + '" rows="2" placeholder="' + (lang === 'ar' ? 'اكتب حلك هنا أو ارفع صورة من كشكولك تحت...' : 'Type your solution or upload a notebook photo below...') + '"></textarea>' +
+        '<div class="row">' +
+          '<label class="btn" style="cursor:pointer">📷 ' + (lang === 'ar' ? 'ارفع صورة الحل من الكشكول' : 'Upload notebook photo') + '<input type="file" accept="image/*" id="essayImg-' + idx + '" style="display:none"></label>' +
+          '<button type="button" class="btn primary" data-grade-idx="' + idx + '">✅ ' + (lang === 'ar' ? 'صحّح حلي' : 'Grade my answer') + '</button>' +
+        '</div>' +
+        '<div id="essayFb-' + idx + '"></div>' +
+      '</div>';
+    }).join('');
+}
+
+document.addEventListener('click', async function (ev) {
+  var oe = ev.target.closest('[data-open-essay]');
+  if (oe) { openEssayPractice(Number(oe.getAttribute('data-open-essay'))); return; }
+
+  var gb = ev.target.closest('[data-grade-idx]');
+  if (gb) {
+    var idx = Number(gb.getAttribute('data-grade-idx'));
+    var txtEl = $('essayAns-' + idx), imgEl = $('essayImg-' + idx), fbEl = $('essayFb-' + idx);
+    var answerText = txtEl ? txtEl.value.trim() : '';
+    var file = imgEl && imgEl.files && imgEl.files[0];
+    if (!answerText && !file) {
+      toast(lang === 'ar' ? 'اكتب حلك أو ارفع صورة من الكشكول الأول!' : 'Type your answer or upload a photo first!');
+      return;
+    }
+    fbEl.innerHTML = '<div class="bar busy" style="margin-top:8px"><i style="width:100%"></i></div>';
+    var imageData = '', imageMime = '';
+    if (file) {
+      imageMime = file.type || 'image/jpeg';
+      imageData = await readBase64(file);
+    }
+    try {
+      var lec = review.lectures[essayCtx.lecIdx];
+      var res = await api('/api/grade', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          lang: review.lang || lang,
+          lectureTitle: lec ? lec.title : '',
+          formula: essayCtx.formula,
+          question: essayCtx.problems[idx] ? essayCtx.problems[idx].q : '',
+          answerText: answerText,
+          imageData: imageData,
+          imageMime: imageMime,
+          studentName: profile.name || ''
+        })
+      }, 35000);
+      fbEl.innerHTML = '<div class="grade-box" dir="auto">' + esc(res.feedback || '') + '</div>';
+    } catch (e) {
+      fbEl.innerHTML = '<p class="note err">' + (lang === 'ar' ? 'تعذر التصحيح حالياً، جرب تاني بعد ثواني.' : 'Could not grade right now.') + '</p>';
+    }
+  }
+});
+
+/* ============ Personal Auto-Saved Lecture Notes ============ */
+function getNotesMap() {
+  var m = safeGet(acctKey('notes'), {});
+  return m && typeof m === 'object' ? m : {};
+}
+function getLecNote(revId, lecIdx) {
+  var m = getNotesMap();
+  return (m[revId] && m[revId][lecIdx]) ? m[revId][lecIdx] : '';
+}
+function saveLecNote(revId, lecIdx, val) {
+  var m = getNotesMap();
+  if (!m[revId]) m[revId] = {};
+  m[revId][lecIdx] = val;
+  safeSet(acctKey('notes'), m);
+}
+document.addEventListener('input', function (ev) {
+  var ta = ev.target.closest('.lec-note-ta');
+  if (ta && review) {
+    saveLecNote(review.id, Number(ta.getAttribute('data-note-lec')), ta.value);
+  }
+});
+
+/* ============ Live Pacing Timer inside Locked Exam Hall ============ */
+var examTimerInt = null, examSecondsLeft = 0;
+function startExamPacingTimer(level, qCount) {
+  clearInterval(examTimerInt);
+  var perQ = level === 'genius' ? 75 : level === 'reasonable' ? 60 : 45;
+  var n = Math.max(1, Number(qCount) || (level === 'genius' ? 15 : level === 'reasonable' ? 8 : 5));
+  examSecondsLeft = Math.max(60, n * perQ);
+  function tick() {
+    var el = $('examLockTimer');
+    if (!el) return;
+    if (!lockExam.active) { clearInterval(examTimerInt); return; }
+    var m = Math.floor(Math.max(0, examSecondsLeft) / 60);
+    var s = Math.max(0, examSecondsLeft) % 60;
+    el.textContent = '⏱ ' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    el.style.color = examSecondsLeft <= 45 ? 'var(--bad)' : '';
+    if (examSecondsLeft > 0) examSecondsLeft--;
+  }
+  tick();
+  examTimerInt = setInterval(tick, 1000);
+}
 /* ============ start ============ */
 if (review && !(review.lectures && review.done && review.flashcards && review.quiz && review.sources)) review = null;
 $('rate').value = voice.rate;
@@ -1647,6 +3243,8 @@ $('quizCount').addEventListener('change', function () { safeSet('modx_qcount', t
 $('quizDiff').addEventListener('change', function () { safeSet('modx_qdiff', this.value); });
 applyLanguage();
 setTheme(safeGet('modx_theme', 'light'));
+updateAcctUI();
+if (getCurrentAccount()) pullCloudSync(getCurrentAccount());
 })();
 </script>
 </body>
