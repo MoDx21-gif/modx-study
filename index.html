@@ -2492,10 +2492,14 @@ function drawVideoFrame() {
   var pct = 0;
   var playing = false;
   if (vidAudio && vidAudio.duration && isFinite(vidAudio.duration)) {
-    pct = Math.max(0, Math.min(1, vidAudio.currentTime / vidAudio.duration));
+    var totalCh = (vidState.chunks && vidState.chunks.length) ? vidState.chunks.length : 1;
+    var curCh = vidState.chunkIdx || 0;
+    var chPct = Math.max(0, Math.min(1, vidAudio.currentTime / vidAudio.duration));
+    pct = Math.max(0, Math.min(1, (curCh + chPct) / totalCh));
     playing = !vidAudio.paused;
     $('vidSeek').value = String(pct * 100);
-    $('vidTime').textContent = fmtTime(vidAudio.currentTime) + ' / ' + fmtTime(vidAudio.duration);
+    var estChunkDur = vidAudio.duration;
+    $('vidTime').textContent = fmtTime(curCh * estChunkDur + vidAudio.currentTime) + ' / ' + fmtTime(totalCh * estChunkDur);
   } else if (vidState.startedAt) {
     var elapsed = (Date.now() - vidState.startedAt) / 1000;
     pct = Math.min(0.98, (elapsed % 30) / 30);
@@ -2603,10 +2607,137 @@ function drawVideoFrame() {
   if (!$('vidModal').hidden) vidRaf = requestAnimationFrame(drawVideoFrame);
 }
 
+var vidRunId = 0;
+
+function splitSpeechChunks(text, firstMax, restMax) {
+  firstMax = firstMax || 145;
+  restMax = restMax || 320;
+  var clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return [];
+  if (clean.length <= firstMax) return [clean];
+  var parts = clean.split(/(?<=[.!?؟!،,;])\s+/);
+  var chunks = [];
+  var buf = '';
+  for (var i = 0; i < parts.length; i++) {
+    var p = parts[i].trim();
+    if (!p) continue;
+    var limit = chunks.length === 0 ? firstMax : restMax;
+    if (!buf) {
+      buf = p;
+    } else if ((buf + ' ' + p).length <= limit) {
+      buf += ' ' + p;
+    } else {
+      chunks.push(buf);
+      buf = p;
+    }
+    while (buf.length > (chunks.length === 0 ? firstMax + 80 : restMax + 100)) {
+      var cut = buf.lastIndexOf(' ', chunks.length === 0 ? firstMax : restMax);
+      if (cut < 40) cut = chunks.length === 0 ? firstMax : restMax;
+      chunks.push(buf.slice(0, cut).trim());
+      buf = buf.slice(cut).trim();
+    }
+  }
+  if (buf) chunks.push(buf);
+  return chunks.filter(Boolean);
+}
+
+async function fetchFastTtsUrl(text, gender, rLang) {
+  var r = await fetch('/api/tts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      text: text,
+      gender: gender || 'male',
+      lang: rLang || 'ar',
+      fast: true
+    })
+  });
+  if (!r.ok) throw new Error('tts_chunk_fail');
+  var blob = await r.blob();
+  return URL.createObjectURL(blob);
+}
+
 function closeVideoModal() {
+  vidRunId++;
   if (vidAudio) { try { vidAudio.pause(); } catch (e) {} vidAudio = null; }
+  if (window.speechSynthesis) try { window.speechSynthesis.cancel(); } catch (e) {}
   if (vidRaf) { cancelAnimationFrame(vidRaf); vidRaf = null; }
   $('vidModal').hidden = true;
+}
+
+function playVideoChunk(cIdx, runId) {
+  if (runId !== vidRunId || $('vidModal').hidden) return;
+  if (!vidState.chunks || cIdx >= vidState.chunks.length) {
+    $('vidPlayBtn').textContent = '↻ إعادة';
+    autoMarkLectureDone(vidState.idx);
+    return;
+  }
+  vidState.chunkIdx = cIdx;
+  vidState.paused = false;
+
+  // Prefetch next chunk in background while current one plays
+  if (cIdx + 1 < vidState.chunks.length && !vidState.chunkPromises[cIdx + 1]) {
+    vidState.chunkPromises[cIdx + 1] = (vidState.chunkUrls[cIdx + 1]
+      ? Promise.resolve(vidState.chunkUrls[cIdx + 1])
+      : fetchFastTtsUrl(vidState.chunks[cIdx + 1], vidState.voiceGender, vidState.reviewLang)
+          .then(function (u) {
+            if (runId === vidRunId) vidState.chunkUrls[cIdx + 1] = u;
+            return u;
+          })
+          .catch(function () { return null; }));
+  }
+
+  var p = vidState.chunkUrls[cIdx]
+    ? Promise.resolve(vidState.chunkUrls[cIdx])
+    : (vidState.chunkPromises[cIdx] || fetchFastTtsUrl(vidState.chunks[cIdx], vidState.voiceGender, vidState.reviewLang)
+        .then(function (u) {
+          if (runId === vidRunId) vidState.chunkUrls[cIdx] = u;
+          return u;
+        }));
+
+  p.then(function (url) {
+    if (runId !== vidRunId || $('vidModal').hidden) return;
+    if (!url) {
+      // Skip failed chunk cleanly or fallback if first chunk failed
+      if (cIdx === 0) {
+        $('vidPlayBtn').textContent = '▶ تشغيل';
+        $('vidStatus').textContent = lang === 'ar' ? 'اضغط تشغيل للاستماع بالصوت الاحتياطي' : 'Press play for fallback voice';
+        speakBrowser(vidState.script);
+        return;
+      }
+      playVideoChunk(cIdx + 1, runId);
+      return;
+    }
+    if (vidAudio) { try { vidAudio.pause(); } catch (e) {} }
+    vidAudio = new Audio(url);
+    vidAudio.playbackRate = Number($('vidSpeed').value) || 1;
+    vidAudio.addEventListener('play', function () {
+      if (runId !== vidRunId) return;
+      $('vidPlayBtn').textContent = '⏸ إيقاف';
+      $('vidStatus').textContent = lang === 'ar' ? 'استمتع بالشرح! تقدر تقدم أو ترجع براحتك 🎬' : 'Enjoy the lecture! Use controls to seek 🎬';
+    });
+    vidAudio.addEventListener('pause', function () {
+      if (runId !== vidRunId) return;
+      if (!vidAudio || !vidAudio.ended) $('vidPlayBtn').textContent = '▶ تشغيل';
+    });
+    vidAudio.addEventListener('ended', function () {
+      if (runId !== vidRunId) return;
+      playVideoChunk(cIdx + 1, runId);
+    });
+    vidAudio.play().catch(function () {
+      if (runId !== vidRunId) return;
+      $('vidPlayBtn').textContent = '▶ تشغيل';
+    });
+  }).catch(function () {
+    if (runId !== vidRunId) return;
+    if (cIdx === 0) {
+      $('vidPlayBtn').textContent = '▶ تشغيل';
+      $('vidStatus').textContent = lang === 'ar' ? 'اضغط تشغيل للاستماع بالصوت الاحتياطي' : 'Press play for fallback voice';
+      speakBrowser(vidState.script);
+    } else {
+      playVideoChunk(cIdx + 1, runId);
+    }
+  });
 }
 
 async function openVideoLecture(lecIdx) {
@@ -2614,12 +2745,19 @@ async function openVideoLecture(lecIdx) {
   var lec = review.lectures[lecIdx];
   closeLecturePlayer();
   closeVideoModal();
+  var myRun = vidRunId;
   var isF = voice.gender === 'female';
+  var vGender = isF ? 'female' : 'male';
+  var rLang = review.lang || lang;
   var docName = lang === 'ar' ? (isF ? 'د. جيسي' : 'د. مودكس') : (isF ? 'Dr. Jessy' : 'Dr. MoDx');
-  vidState = { lec: lec, idx: lecIdx, script: '', slides: buildVideoSlides(lec), isFemale: isF, startedAt: Date.now() };
+  vidState = {
+    lec: lec, idx: lecIdx, script: '', slides: buildVideoSlides(lec),
+    isFemale: isF, voiceGender: vGender, reviewLang: rLang,
+    startedAt: Date.now(), chunks: [], chunkIdx: 0, chunkUrls: [], chunkPromises: []
+  };
   $('vidModalTitle').textContent = (lang === 'ar' ? '🎬 فيديو شرح: ' : '🎬 Video: ') + (lec.title || '');
   $('vidSpeakerLabel').textContent = (lang === 'ar' ? 'بصوت ' : 'Voiced by ') + docName;
-  $('vidStatus').textContent = lang === 'ar' ? ('جاري تجهيز فيديو الشرح بصوت ' + docName + '...') : 'Generating video explanation...';
+  $('vidStatus').textContent = lang === 'ar' ? ('جاري تشغيل الشرح بصوت ' + docName + '...') : 'Starting video explanation...';
   $('vidPlayBtn').textContent = '⏳ ...';
   $('vidModal').hidden = false;
   drawVideoFrame();
@@ -2633,39 +2771,43 @@ async function openVideoLecture(lecIdx) {
   ].filter(Boolean).join('. ');
 
   try {
-    var cKey = (review.id || 'r') + '_' + lecIdx + '_' + (voice.gender || 'male');
-    var data = ttsCache[cKey];
-    if (!data) {
-      var r = await fetch('/api/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode: 'lecture',
-          text: rawText,
-          gender: voice.gender || 'male',
-          studentGender: profile.gender || 'male',
-          studentName: profile.name || '',
-          studentAge: profile.age || '',
-          lang: review.lang || lang
-        })
-      });
-      if (!r.ok) throw new Error('tts_failed');
-      data = await r.json();
-      if (data && data.audioUrl) ttsCache[cKey] = data;
+    var cKey = (review.id || 'r') + '_' + lecIdx + '_' + vGender;
+    var cached = ttsCache[cKey];
+    if (cached && cached.chunks && cached.chunkUrls && cached.chunkUrls.length) {
+      if (myRun !== vidRunId) return;
+      vidState.script = cached.script;
+      vidState.chunks = cached.chunks;
+      vidState.chunkUrls = cached.chunkUrls;
+      playVideoChunk(0, myRun);
+      return;
     }
-    vidState.script = data.script || rawText.slice(0, 800);
-    if (data.audioUrl) {
-      vidAudio = new Audio(data.audioUrl);
-      vidAudio.playbackRate = Number($('vidSpeed').value) || 1;
-      vidAudio.addEventListener('play', function () { $('vidPlayBtn').textContent = '⏸ إيقاف'; });
-      vidAudio.addEventListener('pause', function () { $('vidPlayBtn').textContent = '▶ تشغيل'; });
-      vidAudio.addEventListener('ended', function () { $('vidPlayBtn').textContent = '↻ إعادة'; autoMarkLectureDone(lecIdx); });
-      await vidAudio.play().catch(function () {});
-      $('vidStatus').textContent = lang === 'ar' ? 'استمتع بالشرح! تقدر تقدم أو ترجع براحتك 🎬' : 'Enjoy the lecture! Use controls to seek 🎬';
-    } else {
-      throw new Error('no_audio');
-    }
+
+    // Step 1: Fetch script ONLY (~1-2s instead of waiting for entire audio file!)
+    var r = await fetch('/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: 'script_only',
+        text: rawText,
+        gender: vGender,
+        studentGender: profile.gender || 'male',
+        studentName: profile.name || '',
+        studentAge: profile.age || '',
+        lang: rLang
+      })
+    });
+    if (myRun !== vidRunId) return;
+    if (!r.ok) throw new Error('script_failed');
+    var data = await r.json();
+    vidState.script = (data && data.script) ? data.script : rawText.slice(0, 900);
+    vidState.chunks = splitSpeechChunks(vidState.script, 145, 320);
+    if (!vidState.chunks.length) throw new Error('no_chunks');
+    ttsCache[cKey] = { script: vidState.script, chunks: vidState.chunks, chunkUrls: vidState.chunkUrls };
+
+    // Step 2: Play first short chunk immediately & prefetch the rest silently!
+    playVideoChunk(0, myRun);
   } catch (e) {
+    if (myRun !== vidRunId) return;
     vidState.script = vidState.script || rawText.slice(0, 450);
     $('vidPlayBtn').textContent = '▶ تشغيل';
     $('vidStatus').textContent = lang === 'ar' ? 'اضغط تشغيل للاستماع بالصوت الاحتياطي' : 'Press play for fallback voice';
@@ -2677,7 +2819,15 @@ $('vidClose').addEventListener('click', closeVideoModal);
 $('vidModal').addEventListener('click', function (e) { if (e.target === this) closeVideoModal(); });
 $('vidPlayBtn').addEventListener('click', function () {
   if (!vidAudio) {
-    if (vidState.script) speakBrowser(vidState.script);
+    if (vidState.chunks && vidState.chunks.length) {
+      playVideoChunk(vidState.chunkIdx || 0, vidRunId);
+    } else if (vidState.script) {
+      speakBrowser(vidState.script);
+    }
+    return;
+  }
+  if (vidAudio.ended && vidState.chunks && (vidState.chunkIdx || 0) >= vidState.chunks.length - 1) {
+    playVideoChunk(0, vidRunId);
     return;
   }
   if (vidAudio.paused) {
@@ -2687,14 +2837,35 @@ $('vidPlayBtn').addEventListener('click', function () {
   }
 });
 $('vidBack').addEventListener('click', function () {
-  if (vidAudio) vidAudio.currentTime = Math.max(0, vidAudio.currentTime - 10);
+  if (!vidAudio) return;
+  if (vidAudio.currentTime < 3 && vidState.chunks && (vidState.chunkIdx || 0) > 0) {
+    playVideoChunk(vidState.chunkIdx - 1, vidRunId);
+  } else {
+    vidAudio.currentTime = Math.max(0, vidAudio.currentTime - 10);
+  }
 });
 $('vidFwd').addEventListener('click', function () {
-  if (vidAudio && vidAudio.duration) vidAudio.currentTime = Math.min(vidAudio.duration, vidAudio.currentTime + 10);
+  if (!vidAudio) return;
+  if (vidAudio.duration && vidAudio.currentTime + 10 >= vidAudio.duration - 0.5 && vidState.chunks && (vidState.chunkIdx || 0) + 1 < vidState.chunks.length) {
+    playVideoChunk(vidState.chunkIdx + 1, vidRunId);
+  } else if (vidAudio.duration) {
+    vidAudio.currentTime = Math.min(vidAudio.duration, vidAudio.currentTime + 10);
+  }
 });
 $('vidSeek').addEventListener('input', function () {
-  if (vidAudio && vidAudio.duration && isFinite(vidAudio.duration)) {
-    vidAudio.currentTime = (Number(this.value) / 100) * vidAudio.duration;
+  var val = Math.max(0, Math.min(100, Number(this.value) || 0)) / 100;
+  if (vidState.chunks && vidState.chunks.length > 1) {
+    var targetIdx = Math.min(vidState.chunks.length - 1, Math.floor(val * vidState.chunks.length));
+    if (targetIdx !== (vidState.chunkIdx || 0)) {
+      playVideoChunk(targetIdx, vidRunId);
+      return;
+    }
+    if (vidAudio && vidAudio.duration && isFinite(vidAudio.duration)) {
+      var localPct = (val * vidState.chunks.length) - targetIdx;
+      vidAudio.currentTime = Math.max(0, Math.min(vidAudio.duration, localPct * vidAudio.duration));
+    }
+  } else if (vidAudio && vidAudio.duration && isFinite(vidAudio.duration)) {
+    vidAudio.currentTime = val * vidAudio.duration;
   }
 });
 $('vidSpeed').addEventListener('change', function () {
@@ -2713,7 +2884,9 @@ function drPersonaInfo() {
     isF: isF
   };
 }
+var drVoiceRunId = 0;
 function stopDrVoice() {
+  drVoiceRunId++;
   if (drState.audio) { try { drState.audio.pause(); } catch (e) {} drState.audio = null; }
   if (window.speechSynthesis) try { window.speechSynthesis.cancel(); } catch (e) {}
   if ($('drAvatar')) $('drAvatar').classList.remove('speaking');
@@ -2727,29 +2900,52 @@ function renderDrLog() {
 }
 async function speakDrReply(text) {
   stopDrVoice();
+  var myDrRun = drVoiceRunId;
   var info = drPersonaInfo();
+  var gdr = info.isF ? 'female' : 'male';
+  var rLng = review ? review.lang : lang;
+  var chunks = splitSpeechChunks(text, 150, 320);
+  if (!chunks.length) return;
   $('drAvatar').classList.add('speaking');
-  try {
-    var r = await fetch('/api/tts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        text: text,
-        gender: info.isF ? 'female' : 'male',
-        lang: review ? review.lang : lang
-      })
-    });
-    if (!r.ok) throw new Error('tts_fail');
-    var blob = await r.blob();
-    var url = URL.createObjectURL(blob);
-    drState.audio = new Audio(url);
-    drState.audio.addEventListener('ended', function () { $('drAvatar').classList.remove('speaking'); });
-    drState.audio.addEventListener('pause', function () { $('drAvatar').classList.remove('speaking'); });
-    await drState.audio.play();
-  } catch (e) {
-    $('drAvatar').classList.remove('speaking');
-    speakBrowser(text);
+  var promises = {};
+  function loadCh(i) {
+    if (i >= chunks.length) return Promise.resolve(null);
+    if (!promises[i]) promises[i] = fetchFastTtsUrl(chunks[i], gdr, rLng).catch(function () { return null; });
+    return promises[i];
   }
+  async function playCh(i) {
+    if (myDrRun !== drVoiceRunId) return;
+    if (i >= chunks.length) { $('drAvatar').classList.remove('speaking'); return; }
+    if (i + 1 < chunks.length) loadCh(i + 1);
+    var url = await loadCh(i);
+    if (myDrRun !== drVoiceRunId) return;
+    if (!url) {
+      if (i === 0) {
+        $('drAvatar').classList.remove('speaking');
+        speakBrowser(text);
+      } else {
+        playCh(i + 1);
+      }
+      return;
+    }
+    drState.audio = new Audio(url);
+    drState.audio.addEventListener('ended', function () {
+      if (myDrRun !== drVoiceRunId) return;
+      playCh(i + 1);
+    });
+    drState.audio.addEventListener('pause', function () {
+      if (myDrRun !== drVoiceRunId) return;
+      if (!drState.audio || !drState.audio.ended) $('drAvatar').classList.remove('speaking');
+    });
+    try {
+      await drState.audio.play();
+    } catch (e) {
+      if (myDrRun !== drVoiceRunId) return;
+      $('drAvatar').classList.remove('speaking');
+      if (i === 0) speakBrowser(text);
+    }
+  }
+  playCh(0);
 }
 function openDrModal(lecIdx) {
   if (!review || !review.lectures || !review.lectures[lecIdx]) return;
@@ -2769,15 +2965,7 @@ function openDrModal(lecIdx) {
   $('drLecLabel').textContent = lec.title || '';
   renderDrLog();
   $('drModal').hidden = false;
-  if (!info.isF && lang === 'ar') {
-    // Play MoDx's real recorded voice greeting!
-    $('drAvatar').classList.add('speaking');
-    drState.audio = new Audio('/assets/dr_modx_intro.mp3');
-    drState.audio.addEventListener('ended', function () { $('drAvatar').classList.remove('speaking'); });
-    drState.audio.play().catch(function () { speakDrReply(drState.msgs[0].content); });
-  } else {
-    speakDrReply(drState.msgs[0].content);
-  }
+  speakDrReply(drState.msgs[0].content);
 }
 async function sendDrMsg(text) {
   text = String(text || '').trim();
