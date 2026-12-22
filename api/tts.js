@@ -1,14 +1,109 @@
-// Vercel Serverless Function: /api/tts (Lecture Mode!)
-// Supports:
-// - mode: "lecture" -> rewrites raw lesson text into a natural conversational Egyptian Arabic mini-lecture script,
-//   then synthesizes warm human-like speech (Sulafat female / Orus male) and returns { audioUrl, script }.
-// - default mode -> returns raw audio/wav blob for quick phrases / welcome / chat replies.
+// Vercel Serverless Function: /api/tts (Fast Full-Lecture Engine — Dr. MoDx / Dr. Jessy)
+// Voices:
+//   male   ("د. مودكس") -> Charon (warm, smooth, crystal-clear male)
+//   female ("د. جيسي")  -> Leda   (sweet, smooth, pure feminine)
 
 function getGeminiKeys() {
+  const ded = (process.env.GEMINI_KEY_TTS || process.env.GEMINI_KEYS_TTS || '').split(',').map(k => k.trim()).filter(Boolean);
   const multi = (process.env.GEMINI_API_KEYS || '').split(',').map(k => k.trim()).filter(Boolean);
-  if (multi.length) return multi;
   const single = (process.env.GEMINI_API_KEY || '').trim();
-  return single ? [single] : [];
+  const seen = new Set();
+  return [...ded, ...multi, ...(single ? [single] : [])].filter(k => {
+    if (!k || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+async function callFastScriptBackup(prompt) {
+  const groqKey = (process.env.GROQ_API_KEY || '').trim();
+  if (groqKey) {
+    try {
+      const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${groqKey}` },
+        body: JSON.stringify({ model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile', temperature: 0.72, messages: [{ role: 'user', content: prompt }] })
+      });
+      if (r.ok) {
+        const d = await r.json();
+        const t = d?.choices?.[0]?.message?.content;
+        if (t && t.trim().length > 60) return t.replace(/[*#_`>•-]/g, ' ').replace(/\s+/g, ' ').trim();
+      }
+    } catch (e) {}
+  }
+  const openaiKey = (process.env.OPENAI_API_KEY || '').trim();
+  if (openaiKey) {
+    try {
+      const r = await fetch('https://api.openai.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${openaiKey}` },
+        body: JSON.stringify({ model: process.env.OPENAI_MODEL || 'gpt-4o-mini', temperature: 0.72, messages: [{ role: 'user', content: prompt }] })
+      });
+      if (r.ok) {
+        const d = await r.json();
+        const t = d?.choices?.[0]?.message?.content;
+        if (t && t.trim().length > 60) return t.replace(/[*#_`>•-]/g, ' ').replace(/\s+/g, ' ').trim();
+      }
+    } catch (e) {}
+  }
+  return null;
+}
+
+
+const DEFAULT_MODX_FISH_ID = 'a636baff6f564b809efb2b19f2e9c3b9';
+
+async function callFishAudioTts(text, gender) {
+  const fishKey = (process.env.FISH_API_KEY || '').trim();
+  if (!fishKey) return null;
+  const refId = gender === 'female'
+    ? (process.env.FISH_REFERENCE_ID_FEMALE || '').trim()
+    : ((process.env.FISH_REFERENCE_ID || '').trim() || DEFAULT_MODX_FISH_ID);
+  if (!refId) return null;
+  const models = (process.env.FISH_MODELS || 's2.1-pro-free,s3-pro-free').split(',').map(m => m.trim()).filter(Boolean);
+  for (const model of models) {
+    try {
+      const r = await fetch('https://api.fish.audio/v1/tts', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${fishKey}`,
+          model
+        },
+        body: JSON.stringify({
+          text: String(text || '').slice(0, 2000),
+          reference_id: refId,
+          format: 'mp3',
+          normalize: true
+        })
+      });
+      if (!r.ok) continue;
+      const arr = await r.arrayBuffer();
+      const buf = Buffer.from(arr);
+      if (buf.length > 500) return buf;
+    } catch (e) {}
+  }
+  return null;
+}
+
+async function callElevenLabsTts(text, gender) {
+  const elKey = (process.env.ELEVENLABS_API_KEY || '').trim();
+  if (!elKey) return null;
+  const voiceId = gender === 'female'
+    ? ((process.env.ELEVENLABS_VOICE_FEMALE || '').trim() || 'EXAVITQu4vr4xnSDxMaL')
+    : ((process.env.ELEVENLABS_VOICE_MALE || '').trim() || 'TxGEqnHWrfWFTfGW9XjX');
+  try {
+    const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'xi-api-key': elKey },
+      body: JSON.stringify({
+        text: String(text || '').slice(0, 1800),
+        model_id: process.env.ELEVENLABS_MODEL || 'eleven_multilingual_v2'
+      })
+    });
+    if (!r.ok) return null;
+    const arr = await r.arrayBuffer();
+    return Buffer.from(arr);
+  } catch (e) { return null; }
 }
 
 function getTextModels() {
@@ -41,22 +136,34 @@ function pcm16ToWav(pcmBuffer, sampleRate = 24000) {
   return Buffer.concat([header, pcmBuffer]);
 }
 
-async function generateEgyptianLectureScript(rawText, name, gender, voiceGender, lang, keys) {
-  const who = name ? name.trim().split(/\s+/)[0] : (gender === 'female' ? 'شاطرة' : 'بطل');
+async function generateFullEgyptianLecture(rawText, name, studentGender, voiceGender, age, lang, keys) {
+  const who = name ? name.trim().split(/\s+/)[0] : (studentGender === 'female' ? 'شاطرة' : 'بطل');
+  const isF = voiceGender === 'female';
+  const docName = isF ? 'دكتورة جيسي' : 'دكتور مودكس';
+  const ageHint = age ? `سن الطالب ${age} سنة — اختار أسلوب وتشبيهات تناسب سنه بالظبط.` : '';
+
   const prompt = lang === 'en'
-    ? `Rewrite this lesson into a short, natural, friendly spoken mini-lecture (about 90-140 words) as if a warm human professor is talking directly to ${who}. Use natural pauses, everyday examples, and zero bullet points or markdown symbols:\n\n${rawText.slice(0, 2200)}`
-    : `${voiceGender === 'female' ? 'أنتِ الدكتورة جيسي — دكتورة مصرية محبوبة جداً ودمها خفيف وبتحب تهزر مع الطلبة عشان المذاكرة متبقاش مملة' : 'أنت الدكتور مودكس — دكتور مصري محبوب جداً ودمه خفيف وبيحب يهزر مع الطلبة عشان المذاكرة متبقاش مملة'} بتشرح درس في محاضرة حقيقية وجه لوجه.
-حوّل الكلام المكتوب ده لسكريبت شرح صوتي ممتع وطبيعي جداً باللهجة المصرية العامية (حوالي 110 إلى 160 كلمة)، كأنك بتتكلم مع ${gender === 'female' ? 'الطالبة ' + who + ' بالمؤنث' : 'الطالب ' + who + ' بالمذكر'} في قاعة محاضرات كلها طاقة إيجابية.
-قواعد مهمة جداً:
-- ابدأ بتعريف سريع ولطيف بنفسك ("أهلاً يا ${who}، معاك ${voiceGender === 'female' ? 'دكتورة جيسي' : 'دكتور مودكس'}...").
-- حط هزار خفيف ولطيف وتعليقات مصرية مضحكة ومحببة (مثلاً تشبيهات من الحياة اليومية أو المطبخ أو الكورة أو القهوة) عشان الطالب يضحك وميزهقش، بس من غير ما تفقد المعلومة دقتها!
-- أوعى تقرأ النقط المكتوبة حرفياً أبداً! اشرح الفكرة بأسلوبك الخاص وببساطة خالص.
-- لو في نقطة بتيجي في الامتحان نبّه الطالب بضحكة لطيفة ("ركز هنا يا ${who} عشان الدكتور في الامتحان بيحب يلعب على الحتة دي!").
+    ? `You are ${isF ? 'Dr. Jessy' : 'Dr. MoDx'}, a warm, witty, super-clear professor talking directly to ${who}.
+${age ? `Student age: ${age} — tailor analogies and tone to their age.` : ''}
+Turn ALL of the lecture material below into a FULL, engaging spoken lecture (200 to 280 words). Do NOT skip any key concept, definition, formula, or exam trap! Do NOT read bullet points verbatim — explain naturally with vivid everyday analogies and light humor. Plain spoken prose only (zero markdown symbols):
+
+${rawText.slice(0, 6000)}`
+    : `${isF ? 'أنتِ الدكتورة جيسي — بنت مصرية صوتها هادي وناعم وذكية ودمها خفيف جداً' : 'أنت الدكتور مودكس — شاب مصري ذكي ومحبوب ودمه خفيف جداً'} بتشرح المحاضرة كاملة لطالب حقيقي قاعد قدامك.
+${ageHint}
+حوّل **كل** المعلومات اللي تحت دي (من أول نقطة لآخر نقطة من غير ما تفوّت أي تعريف أو مفهوم أو قانون أو مطب امتحان!) لسكريبت شرح صوتي كامل وطبيعي جداً باللهجة المصرية العامية اليومية الحلوة (من 220 إلى 300 كلمة — شرح غني ومش قصير!).
+
+قواعد أساسية:
+- كلّم ${studentGender === 'female' ? who + ' بصيغة المؤنث' : who + ' بصيغة المذكر'} مباشرة كأنكم أصحاب في محاضرة حقيقية.
+- ابدأ دخلة طبيعية ومختلفة كل مرة ("بص يا ${who}، ${docName} معاك والنهارده هنفهم...").
+- اشرح بأمثلة مصرية من حياتنا اليومية مع هزار لطيف وخفيف يفرّح الطالب ويخلّيه مركز ومش زهقان.
+- أوعى تقرأ الكلام المكتوب حرفياً! اشرحه بفهمك وأسلوبك كإنسان طبيعي.
 - ممنوع أي رموز أو نجوم أو أرقام قوائم أو عناوين، كلام مسموع طبيعي صافي فقط.
 
-المادة العلمية:
-${rawText.slice(0, 2200)}`;
+محتوى المحاضرة الكامل:
+${rawText.slice(0, 6000)}`;
 
+  const fastBackup = await callFastScriptBackup(prompt);
+  if (fastBackup) return fastBackup;
   const models = getTextModels();
   const start = Math.floor(Math.random() * keys.length);
   for (const model of models) {
@@ -70,18 +177,20 @@ ${rawText.slice(0, 2200)}`;
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               contents: [{ role: 'user', parts: [{ text: prompt }] }],
-              generationConfig: { temperature: 0.7, maxOutputTokens: 500 }
+              generationConfig: { temperature: 0.72, maxOutputTokens: 900 }
             })
           }
         );
         if (!r.ok) continue;
         const d = await r.json();
         const txt = d?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (txt && txt.trim().length > 20) return txt.replace(/[*#_`>-]/g, ' ').replace(/\s+/g, ' ').trim();
+        if (txt && txt.trim().length > 60) {
+          return txt.replace(/[*#_`>•-]/g, ' ').replace(/\s+/g, ' ').trim();
+        }
       } catch (e) {}
     }
   }
-  return rawText.slice(0, 650);
+  return rawText.replace(/[*#_`>•]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 1800);
 }
 
 module.exports = async function handler(req, res) {
@@ -97,21 +206,37 @@ module.exports = async function handler(req, res) {
     const gender = body.gender === 'female' ? 'female' : 'male';
     const studentGender = body.studentGender === 'female' ? 'female' : 'male';
     const studentName = String(body.studentName || '').trim();
+    const studentAge = String(body.studentAge || '').trim();
     const lang = body.lang === 'en' ? 'en' : 'ar';
     const isLectureMode = body.mode === 'lecture';
     if (!rawText) return res.status(400).json({ error: { code: 'bad_request' } });
 
     const spokenText = isLectureMode
-      ? await generateEgyptianLectureScript(rawText, studentName, studentGender, gender, lang, keys)
-      : rawText.slice(0, 650);
+      ? await generateFullEgyptianLecture(rawText, studentName, studentGender, gender, studentAge, lang, keys)
+      : rawText.slice(0, 1600);
 
     const isArabic = /[\u0600-\u06FF]/.test(spokenText);
-    const voiceName = gender === 'female' ? 'Sulafat' : 'Orus';
+    // Upgraded studio-clean natural voices: Charon (Dr. MoDx) & Leda (Dr. Jessy)
+    const voiceName = gender === 'female' ? 'Leda' : 'Charon';
     const stylePrompt = isArabic
       ? (gender === 'female'
-          ? `احكي الكلام ده بصوت بنت مصرية طبيعي ودافئ وهادي جداً في محاضرة حقيقية مع طالبها، كأنها بتدردش وتشرح بوضوح وبلهجة مصرية قريبة من القلب وبوقفات تنفس طبيعية، مش قراءة آلية خالص. لا تقرئي التعليمات، انطقي النص فقط:\n${spokenText}`
-          : `احكي الكلام ده بصوت راجل مصري طبيعي ودافئ وهادي جداً في محاضرة حقيقية مع طلابه، كأنه بيدردش ويشرح بوضوح وبلهجة مصرية قريبة من القلب وبوقفات تنفس طبيعية، مش قراءة آلية خالص. لا تقرأ التعليمات، انطق النص فقط:\n${spokenText}`)
-      : `Deliver this like a warm, natural, engaging human professor speaking directly to a student with natural pauses and conversational rhythm:\n${spokenText}`;
+          ? `انطقي النص ده بصوت بنت مصرية ناعم وحلو وواضح ونقي جداً (دكتورة جيسي)، بلهجة مصرية طبيعية ودافئة وإيقاع كلام إنساني مريح مع وقفات تنفس طبيعية، مش قراءة آلية خالص. لا تقرئي التعليمات، انطقي النص فقط:\n${spokenText}`
+          : `انطق النص ده بصوت راجل مصري هادي وواضح ونقي ودافئ جداً (دكتور مودكس)، بلهجة مصرية طبيعية وإيقاع كلام إنساني مريح مع وقفات تنفس طبيعية، مش قراءة آلية خالص. لا تقرأ التعليمات، انطق النص فقط:\n${spokenText}`)
+      : `Speak naturally like a warm, clear, engaging human professor with natural pauses and conversational flow. Speak only the text:\n${spokenText}`;
+
+    // Priority 1: Fish Audio FREE cloned voice (Dr. MoDx: a636baff6f564b809efb2b19f2e9c3b9)
+    const fishBuf = await callFishAudioTts(spokenText, gender);
+    if (fishBuf) {
+      if (isLectureMode) {
+        return res.status(200).json({
+          script: spokenText,
+          audioUrl: 'data:audio/mpeg;base64,' + fishBuf.toString('base64')
+        });
+      }
+      res.setHeader('Content-Type', 'audio/mpeg');
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(200).send(fishBuf);
+    }
 
     const models = getTtsModels();
     const start = Math.floor(Math.random() * keys.length);
@@ -135,38 +260,38 @@ module.exports = async function handler(req, res) {
             }
           );
           if (!gRes.ok) continue;
-          const data = await gRes.json();
-          const inline = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData && p.inlineData.data)?.inlineData;
-          if (!inline) continue;
-          const mime = inline.mimeType || '';
-          const rawBuf = Buffer.from(inline.data, 'base64');
-          let outBuf = rawBuf;
-          let outMime = 'audio/wav';
-          if (mime.includes('mp3') || mime.includes('mpeg')) {
-            outMime = 'audio/mpeg';
-          } else if (!mime.includes('wav')) {
-            const rateMatch = mime.match(/rate=(\d+)/);
-            outBuf = pcm16ToWav(rawBuf, rateMatch ? Number(rateMatch[1]) : 24000);
-          }
-
+          const d = await gRes.json();
+          const b64 = d?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+          if (!b64) continue;
+          const wav = pcm16ToWav(Buffer.from(b64, 'base64'), 24000);
           if (isLectureMode) {
-            res.setHeader('Content-Type', 'application/json; charset=utf-8');
             return res.status(200).json({
               script: spokenText,
-              audioUrl: `data:${outMime};base64,${outBuf.toString('base64')}`
+              audioUrl: 'data:audio/wav;base64,' + wav.toString('base64')
             });
           }
-          res.setHeader('Content-Type', outMime);
-          return res.status(200).send(outBuf);
+          res.setHeader('Content-Type', 'audio/wav');
+          res.setHeader('Cache-Control', 'no-store');
+          return res.status(200).send(wav);
         } catch (e) {}
       }
     }
-    // If TTS failed in lecture mode, still return the natural Egyptian script so browser can speak it nicely
-    if (isLectureMode) {
-      res.setHeader('Content-Type', 'application/json; charset=utf-8');
-      return res.status(200).json({ script: spokenText, audioUrl: null });
+
+    // Optional ElevenLabs failover if Gemini TTS hits quota
+    const elBuf = await callElevenLabsTts(spokenText, gender);
+    if (elBuf) {
+      if (isLectureMode) {
+        return res.status(200).json({
+          script: spokenText,
+          audioUrl: 'data:audio/mpeg;base64,' + elBuf.toString('base64')
+        });
+      }
+      res.setHeader('Content-Type', 'audio/mpeg');
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(200).send(elBuf);
     }
-    return res.status(503).json({ error: { code: 'busy' } });
+    if (isLectureMode) return res.status(200).json({ script: spokenText, audioUrl: null });
+    return res.status(503).json({ error: { code: 'tts_busy' } });
   } catch (e) {
     return res.status(500).json({ error: { code: 'server' } });
   }
