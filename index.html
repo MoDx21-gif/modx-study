@@ -850,7 +850,9 @@ function makeBatches(items) {
   // Keep files in natural PDF order (1, 2, 3...10) so lectures stay strictly ordered!
   var LIMIT = 2500000, batches = [], cur = [], curSize = 0;
   items.slice().sort(function (a, b) { return naturalCompare(a.name, b.name); }).forEach(function (item) {
-    if (cur.length && (curSize + item.size > LIMIT || cur.length >= 3)) {
+    // Send binary PDFs/images/audio 1-by-1 so each request stays small and fast on Vercel!
+    var forceSolo = Boolean(item.data) || (cur.length && Boolean(cur[0].data));
+    if (cur.length && (forceSolo || curSize + item.size > LIMIT || cur.length >= 3)) {
       batches.push(cur);
       cur = [];
       curSize = 0;
@@ -947,19 +949,30 @@ async function generate() {
         var names = batch.map(function (f) { return f.name; }).join('، ');
         var code = stop;
         if (!code) {
-          try {
-            var data = await api('/api/generate', { mode: 'pdf', lang: runLang, profile: apiProfile(), quizCount: ($('quizCount') ? Number($('quizCount').value) : 10) || 10, difficulty: ($('quizDiff') ? $('quizDiff').value : 'reasonable') || 'reasonable', files: batch.map(function (f) { return f.data ? { name: f.name, data: f.data, mimeType: f.mimeType || '' } : { name: f.name, text: f.text }; }) });
-            merge(result, data);
-            continue;
-          } catch (e) {
-            code = e.code;
-            if ((code === 'bad_output' || code === 'timeout') && batch.length > 1) {
-              batch.forEach(function (f) { queue.push([f]); });
-              total = queue.length;
-              continue;
+          if (b > 0) await sleep(1200);
+          var okBatch = false;
+          for (var tryNum = 0; tryNum < 3 && !okBatch; tryNum++) {
+            try {
+              if (tryNum > 0) {
+                progress(t('batch', { x: b + 1, y: total }) + (lang === 'ar' ? ' (إعادة محاولة ' + tryNum + '...)' : ' (retry ' + tryNum + '...)'), 0.3 + 0.7 * (b / total));
+                await sleep(3200 * tryNum);
+              }
+              var data = await api('/api/generate', { mode: 'pdf', lang: runLang, profile: apiProfile(), quizCount: ($('quizCount') ? Number($('quizCount').value) : 10) || 10, difficulty: ($('quizDiff') ? $('quizDiff').value : 'reasonable') || 'reasonable', files: batch.map(function (f) { return f.data ? { name: f.name, data: f.data, mimeType: f.mimeType || '' } : { name: f.name, text: f.text }; }) });
+              merge(result, data);
+              okBatch = true;
+            } catch (e) {
+              code = e.code;
+              if ((code === 'bad_output' || code === 'timeout') && batch.length > 1) {
+                batch.forEach(function (f) { queue.push([f]); });
+                total = queue.length;
+                okBatch = true;
+              } else if (code !== 'busy' && code !== 'rate_limit' && code !== 'timeout' && code !== 'network') {
+                break;
+              }
             }
-            if (isDown(code) || code === 'rate_limit') stop = code;
           }
+          if (okBatch) continue;
+          if (isDown(code)) stop = code;
         }
         if (isDown(code)) {
           result.demo = true;
@@ -2738,7 +2751,7 @@ function openDrModal(lecIdx) {
   drState.msgs = [{
     role: 'assistant',
     content: lang === 'ar'
-      ? ('أهلاً يا ' + ((profile.name || '').trim().split(/\s+/)[0] || 'بطل') + '! معاك ' + info.name + ' 😄 قولي إيه الحتة اللي واقفة معاك في "' + (lec.title || 'المحاضرة') + '" وهفهمهالك بطريقتي من غير ما أقرأ المكتوب!')
+      ? ('أهلاً يا ' + ((profile.name || '').trim().split(/\s+/)[0] || 'بطل') + '! معاك ' + info.name + ' 😄 قولي إيه الحتة اللي واقفة معاك في "' + (lec.title || 'المحاضرة') + '" وهنشرحها سوا ببساطة!')
       : ('Hey! ' + info.name + ' here 😄 Tell me which part of "' + (lec.title || 'this lecture') + '" feels tricky and I will explain it in plain everyday talk!')
   }];
   $('drAvatar').textContent = info.letter;
