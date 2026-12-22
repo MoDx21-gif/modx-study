@@ -1,7 +1,7 @@
 // Vercel Serverless Function: /api/tts (Fast Full-Lecture Engine — Dr. MoDx / Dr. Jessy)
 // Voices:
 //   male   ("د. مودكس") -> Orus  (confident, warm, crystal-clear studio male)
-//   female ("د. جيسي")  -> Aoede (silky, warm, crystal-clear studio female)
+//   female ("د. جيسي")  -> Kore  (bright, crisp, natural studio female)
 
 function getGeminiKeys() {
   const ded = (process.env.GEMINI_KEY_TTS || process.env.GEMINI_KEYS_TTS || '').split(',').map(k => k.trim()).filter(Boolean);
@@ -56,14 +56,13 @@ async function callFastScriptBackup(prompt) {
 }
 
 
-const DEFAULT_MODX_FISH_ID = 'a636baff6f564b809efb2b19f2e9c3b9';
 
 async function callFishAudioTts(text, gender) {
   const fishKey = (process.env.FISH_API_KEY || '').trim();
   if (!fishKey) return null;
   const refId = gender === 'female'
     ? (process.env.FISH_REFERENCE_ID_FEMALE || '').trim()
-    : ((process.env.FISH_REFERENCE_ID || '').trim() || DEFAULT_MODX_FISH_ID);
+    : (process.env.FISH_REFERENCE_ID || '').trim();
   if (!refId) return null;
   const models = (process.env.FISH_MODELS || 's2.1-pro-free,s3-pro-free').split(',').map(m => m.trim()).filter(Boolean);
   for (const model of models) {
@@ -154,18 +153,22 @@ ${age ? `Student age: ${age} — tailor analogies and tone to their age.` : ''}
 Turn ALL of the lecture material below into a FULL, engaging spoken lecture (200 to 280 words). Do NOT skip any key concept, definition, formula, or exam trap! Do NOT read bullet points verbatim — explain naturally with vivid everyday analogies and light humor. Plain spoken prose only (zero markdown symbols):
 
 ${rawText.slice(0, 6000)}`
-    : `${isF ? 'أنتِ الدكتورة جيسي — بنت مصرية صوتها هادي وناعم وذكية ودمها خفيف جداً' : 'أنت الدكتور مودكس — شاب مصري ذكي ومحبوب ودمه خفيف جداً'} بتشرح المحاضرة كاملة لطالب حقيقي قاعد قدامك.
+    : `${isF ? 'أنتِ دكتورة جيسي — أستاذة جامعية مصرية شاطرة جداً وبتبسط أصعب المواضيع' : 'أنت دكتور مودكس — أستاذ جامعي مصري شاطر جداً وبتبسط أصعب المواضيع'}.
 ${ageHint}
-حوّل **كل** المعلومات اللي تحت دي (من أول نقطة لآخر نقطة من غير ما تفوّت أي تعريف أو مفهوم أو قانون أو مطب امتحان!) لسكريبت شرح صوتي كامل وطبيعي جداً باللهجة المصرية العامية اليومية الحلوة (من 220 إلى 300 كلمة — شرح غني ومش قصير!).
+مهمتك تشرح المحاضرة اللي تحت دي لطالب مصري اسمه ${who} (${studentGender === 'female' ? 'بصيغة المؤنث' : 'بصيغة المذكر'}) بحيث **يفهم كل حاجة من أول مرة** كأنك قاعد معاه بتشرحله على سبورة.
 
-قواعد أساسية:
-- كلّم ${studentGender === 'female' ? who + ' بصيغة المؤنث' : who + ' بصيغة المذكر'} مباشرة كأنكم أصحاب في محاضرة حقيقية.
-- ابدأ دخلة طبيعية ومختلفة كل مرة ("بص يا ${who}، ${docName} معاك والنهارده هنفهم...").
-- اشرح بأمثلة مصرية من حياتنا اليومية مع هزار لطيف وخفيف يفرّح الطالب ويخلّيه مركز ومش زهقان.
-- أوعى تقرأ الكلام المكتوب حرفياً! اشرحه بفهمك وأسلوبك كإنسان طبيعي.
-- ممنوع أي رموز أو نجوم أو أرقام قوائم أو عناوين، كلام مسموع طبيعي صافي فقط.
+رتّب شرحك بسلاسة طبيعية (من 220 إلى 300 كلمة، من غير أي عناوين أو نجوم أو أرقام قوائم):
+1. افتتح بجملة ترحيب قصيرة وقوله في جملة واحدة المحاضرة دي بتتكلم عن إيه وليه مهمة.
+2. اشرح كل مفهوم أو تعريف مهم بالترتيب بأسلوب بسيط وواضح: قول معناه الأول، وبعدين إديله **مثال واحد عملي من حياتنا اليومية** يثبت في دماغه.
+3. لو فيه مصطلح إنجليزي أو قانون، وضحه بالعربي ببساطة عشان ميتوهش.
+4. اختم بمطب الامتحان أو أكتر نقطة بتلخبط الطلاب، وملخص سريع في جملة واحدة.
 
-محتوى المحاضرة الكامل:
+قواعد صارمة:
+- استخدم مصري عامي نظيف وواضح ومفهوم (مش كلام صعب ومش هزار مبالغ فيه يشتّت).
+- كل جملة تكون قصيرة ومفيدة وسهلة النطق بالصوت.
+- ممنوع تنسخ الكلام المكتوب حرفياً أو تستخدم رموز (* # - •).
+
+محتوى المحاضرة:
 ${rawText.slice(0, 6000)}`;
 
   const fastBackup = await callFastScriptBackup(prompt);
@@ -230,14 +233,14 @@ module.exports = async function handler(req, res) {
       : rawText.slice(0, 1600);
 
     const isArabic = /[\u0600-\u06FF]/.test(spokenText);
-    // Upgraded studio-clean natural voices: Orus (Dr. MoDx) & Aoede (Dr. Jessy)
-    const voiceName = gender === 'female' ? 'Aoede' : 'Orus';
+    // Upgraded studio-clean natural voices: Orus (Dr. MoDx) & Kore (Dr. Jessy)
+    const voiceName = gender === 'female' ? 'Kore' : 'Orus';
     const stylePrompt = isArabic
       ? (isFast
           ? (gender === 'female'
-              ? `اقرئي بلهجة مصرية قاهرية طبيعية دافئة وناعمة وواضحة جداً (د. جيسي) وانطقي المصطلحات الإنجليزية صح، بدون قراءة التعليمات:
+              ? `Say in a warm, natural, crisp Egyptian Arabic female teacher voice (no robotic tone, clear pauses, accurate English terms):
 ${spokenText}`
-              : `اقرأ بلهجة مصرية قاهرية طبيعية واثقة ودافئة وواضحة جداً (د. مودكس) وانطق المصطلحات الإنجليزية صح، بدون قراءة التعليمات:
+              : `Say in a confident, warm, crisp Egyptian Arabic male teacher voice (no robotic tone, clear pauses, accurate English terms):
 ${spokenText}`)
           : (gender === 'female'
               ? `تحدثي كمقدمة ومدرّسة جامعية مصرية محترفة وودودة اسمها دكتورة جيسي، في استوديو تسجيل نقي جداً.
@@ -262,7 +265,7 @@ ${spokenText}`
           : `Speak like a warm, confident, studio-grade university professor talking directly to a student with crystal-clear articulation and natural breathing pauses. Read only the text:
 ${spokenText}`);
 
-    // Priority 1 for Arabic: Gemini TTS (Orus / Aoede) for crisp Egyptian pronunciation!
+    // Priority 1 for Arabic: Gemini TTS (Orus / Kore) for crisp Egyptian pronunciation!
     // Fish Audio runs first ONLY when explicitly forced via FISH_PRIORITY=true or for non-Arabic text.
     const useFishFirst = process.env.FISH_PRIORITY === 'true' || !isArabic;
     const fishBuf = useFishFirst ? await callFishAudioTts(spokenText, gender) : null;
