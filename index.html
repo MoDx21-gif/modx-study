@@ -1538,7 +1538,7 @@ function chunksOf(text, max) {
 function ttsBlob(text, gender) {
   var key = gender + '|' + text;
   if (!audioCache.has(key)) {
-    var p = api('/api/tts', { text: text, gender: gender }, { blob: true, retries: 0 });
+    var p = api('/api/tts', { text: text, gender: gender, fast: true }, { blob: true, retries: 0 });
     audioCache.set(key, p);
     p.catch(function () { audioCache.delete(key); });
     if (audioCache.size > 30) audioCache.delete(audioCache.keys().next().value);
@@ -1629,7 +1629,7 @@ async function speak(text, button, l) {
   speaking = button;
   button.dataset.label = button.textContent;
   button.textContent = t('stop');
-  var chunks = chunksOf(text, 600), gender = voice.gender;
+  var chunks = (typeof splitSpeechChunks === 'function') ? splitSpeechChunks(text, 150, 320) : chunksOf(text, 280), gender = voice.gender;
   var i = 0;
   try {
     for (; i < chunks.length; i++) {
@@ -1985,19 +1985,19 @@ async function playEgyptianLecture(pageIdx) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        mode: 'lecture',
+        mode: 'script_only',
         text: raw,
         gender: voice.gender,
         studentGender: profile.gender || 'male',
         studentName: profile.name || '',
+        studentAge: profile.age || '',
         lang: review.lang || lang
       })
     });
     if (!res.ok) throw new Error('tts_fail');
     var data = await res.json();
-    var scriptText = data.script || lec.summary || raw;
+    var scriptText = (data && data.script) ? data.script : (lec.summary || raw);
 
-    // Show spoken lecture script with word tokens for live highlight!
     var sbox = $('lecScript-' + pageIdx);
     if (sbox) {
       sbox.innerHTML = '<strong style="display:block;font-size:.82rem;color:var(--accent);margin-bottom:4px">' + (lang === 'ar' ? '🎙️ نص المحاضرة المنطوق (يتحدد مع الصوت):' : '🎙️ Live lecture transcript:') + '</strong>' + wrapWordsForSpeech(scriptText);
@@ -2008,28 +2008,62 @@ async function playEgyptianLecture(pageIdx) {
     }
     lpActive = -1;
 
-    if (data.audioUrl) {
-      if (!lpAudio) {
-        lpAudio = new Audio();
-        lpAudio.playsInline = true;
-        lpAudio.setAttribute('playsinline', '');
-        lpAudio.addEventListener('timeupdate', syncPlayerWords);
-        lpAudio.addEventListener('ended', function () {
-          $('lpToggle').textContent = lang === 'ar' ? '▶ إعادة التشغيل' : '▶ Replay';
-          if (lpActive >= 0 && lpSpans[lpActive]) lpSpans[lpActive].classList.remove('active');
-        });
-      }
-      lpAudio.src = data.audioUrl;
-      lpAudio.playbackRate = Number(voice.rate) || 1;
-      await lpAudio.play();
-      $('lpToggle').textContent = lang === 'ar' ? '⏸ إيقاف مؤقت' : '⏸ Pause';
-      $('toast').hidden = true;
-      return;
+    var lpChunks = splitSpeechChunks(scriptText, 145, 320);
+    if (!lpChunks.length) throw new Error('no_lp_chunks');
+    if (!lpAudio) {
+      lpAudio = new Audio();
+      lpAudio.playsInline = true;
+      lpAudio.setAttribute('playsinline', '');
+      lpAudio.addEventListener('timeupdate', syncPlayerWords);
     }
-    // Fallback to browser voice reading the natural Egyptian script
-    $('lecPlayer').hidden = true;
-    startWordSync(pageIdx, scriptText.split(/\s+/).length * 0.45 / (voice.rate || 1));
-    await browserSpeak([scriptText], review.lang || lang, speakRun);
+    // Unlock lpAudio on gesture immediately
+    try { lpAudio.src = SILENT_WAV; lpAudio.play().catch(function () {}); } catch (e) {}
+
+    var lpUrls = {};
+    var lpProms = {};
+    function lpLoad(i) {
+      if (i >= lpChunks.length) return Promise.resolve(null);
+      if (lpUrls[i]) return Promise.resolve(lpUrls[i]);
+      if (!lpProms[i]) {
+        lpProms[i] = fetchFastTtsUrl(lpChunks[i], voice.gender, review.lang || lang)
+          .then(function (u) { lpUrls[i] = u; return u; })
+          .catch(function () { return null; });
+      }
+      return lpProms[i];
+    }
+    async function lpPlay(i) {
+      if ($('lecPlayer').hidden || lpPage !== pageIdx) return;
+      if (i >= lpChunks.length) {
+        $('lpToggle').textContent = lang === 'ar' ? '▶ إعادة التشغيل' : '▶ Replay';
+        if (lpActive >= 0 && lpSpans[lpActive]) lpSpans[lpActive].classList.remove('active');
+        return;
+      }
+      if (i + 1 < lpChunks.length) lpLoad(i + 1);
+      var url = await lpLoad(i);
+      if ($('lecPlayer').hidden || lpPage !== pageIdx) return;
+      if (!url) {
+        if (i === 0) {
+          $('lecPlayer').hidden = true;
+          startWordSync(pageIdx, scriptText.split(/\s+/).length * 0.45 / (voice.rate || 1));
+          await browserSpeak([scriptText], review.lang || lang, speakRun);
+        } else {
+          lpPlay(i + 1);
+        }
+        return;
+      }
+      lpAudio.src = url;
+      lpAudio.playbackRate = Number(voice.rate) || 1;
+      lpAudio.onended = function () { lpPlay(i + 1); };
+      try {
+        await lpAudio.play();
+        $('lpToggle').textContent = lang === 'ar' ? '⏸ إيقاف مؤقت' : '⏸ Pause';
+        $('toast').hidden = true;
+      } catch (e) {
+        $('lpToggle').textContent = lang === 'ar' ? '▶ تشغيل' : '▶ Play';
+      }
+    }
+    lpPlay(0);
+    return;
   } catch (e) {
     $('lecPlayer').hidden = true;
     var btn = document.querySelector('[data-listen="lecture"][data-i="' + pageIdx + '"]');
@@ -2900,7 +2934,10 @@ async function openVideoLecture(lecIdx) {
   var rLang = review.lang || lang;
   var docName = lang === 'ar' ? (isF ? 'د. جيسي' : 'د. مودكس') : (isF ? 'Dr. Jessy' : 'Dr. MoDx');
   vidAudio = new Audio();
+  vidAudio.playsInline = true;
+  vidAudio.setAttribute('playsinline', '');
   vidAudio.muted = false;
+  try { vidAudio.src = SILENT_WAV; vidAudio.play().catch(function () {}); } catch (e) {}
   vidState = {
     lec: lec, idx: lecIdx, script: '', slides: buildVideoSlides(lec),
     isFemale: isF, voiceGender: vGender, reviewLang: rLang,
