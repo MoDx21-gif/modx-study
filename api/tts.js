@@ -120,7 +120,7 @@ function getTextModels() {
 function getTtsModels() {
   const env = (process.env.GEMINI_TTS_MODELS || process.env.GEMINI_TTS_MODEL || '')
     .split(',').map(m => m.trim()).filter(Boolean);
-  return env.length ? env : ['gemini-2.5-flash-preview-tts'];
+  return env.length ? env : ['gemini-2.5-flash-preview-tts', 'gemini-2.5-flash-lite-preview-tts'];
 }
 
 function pcm16ToWav(pcmBuffer, sampleRate = 24000) {
@@ -233,14 +233,20 @@ module.exports = async function handler(req, res) {
       : rawText.slice(0, 1600);
 
     const isArabic = /[\u0600-\u06FF]/.test(spokenText);
-    // Upgraded studio-clean natural voices: Orus (Dr. MoDx) & Kore (Dr. Jessy)
-    const voiceName = gender === 'female' ? 'Kore' : 'Orus';
+    // Upgraded studio-clean natural voices: Iapetus (Dr. MoDx - Clear) & Sulafat (Dr. Jessy - Warm)
+    const voiceName = gender === 'female'
+      ? ((process.env.GEMINI_VOICE_FEMALE || '').trim() || 'Sulafat')
+      : ((process.env.GEMINI_VOICE_MALE || '').trim() || 'Iapetus');
     const stylePrompt = isArabic
       ? (isFast
           ? (gender === 'female'
-              ? `Say in a warm, natural, crisp Egyptian Arabic female teacher voice (no robotic tone, clear pauses, accurate English terms):
+              ? `Speak in natural Cairo Egyptian Arabic (ar-EG) as a warm, gentle, clear female university teacher. Pronounce English technical terms naturally. Read only the transcript below:
+
+Transcript:
 ${spokenText}`
-              : `Say in a confident, warm, crisp Egyptian Arabic male teacher voice (no robotic tone, clear pauses, accurate English terms):
+              : `Speak in natural Cairo Egyptian Arabic (ar-EG) as a clear, calm, friendly male university teacher. Pronounce English technical terms naturally. Read only the transcript below:
+
+Transcript:
 ${spokenText}`)
           : (gender === 'female'
               ? `تحدثي كمقدمة ومدرّسة جامعية مصرية محترفة وودودة اسمها دكتورة جيسي، في استوديو تسجيل نقي جداً.
@@ -265,9 +271,9 @@ ${spokenText}`
           : `Speak like a warm, confident, studio-grade university professor talking directly to a student with crystal-clear articulation and natural breathing pauses. Read only the text:
 ${spokenText}`);
 
-    // Priority 1 for Arabic: Gemini TTS (Orus / Kore) for crisp Egyptian pronunciation!
+    // Priority 1 for Arabic: Gemini TTS (Iapetus / Sulafat) for crisp Egyptian pronunciation!
     // Fish Audio runs first ONLY when explicitly forced via FISH_PRIORITY=true or for non-Arabic text.
-    const useFishFirst = process.env.FISH_PRIORITY === 'true' || !isArabic;
+    const useFishFirst = process.env.FISH_PRIORITY === 'true';
     const fishBuf = useFishFirst ? await callFishAudioTts(spokenText, gender) : null;
     if (fishBuf) {
       if (isLectureMode) {
