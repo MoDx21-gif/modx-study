@@ -1622,6 +1622,7 @@ function unlockTabletAudio() {
 }
 async function speak(text, button, l) {
   var same = speaking === button;
+  stopAllAudio('speak');
   stopSpeech();
   if (same) return;
   unlockTabletAudio();
@@ -1968,6 +1969,7 @@ function closeLecturePlayer() {
 async function playEgyptianLecture(pageIdx) {
   var lec = review && review.lectures && review.lectures[pageIdx];
   if (!lec) return;
+  stopAllAudio('lp');
   stopSpeech();
   closeLecturePlayer();
   unlockTabletAudio();
@@ -2747,6 +2749,24 @@ function drawVideoFrame() {
   if (!$('vidModal').hidden) vidRaf = requestAnimationFrame(drawVideoFrame);
 }
 
+function stopAllAudio(except) {
+  try {
+    if (except !== 'vid' && typeof vidRunId !== 'undefined') vidRunId++;
+    if (except !== 'dr' && typeof drVoiceRunId !== 'undefined') drVoiceRunId++;
+    if (except !== 'speak' && typeof speakRun !== 'undefined') speakRun++;
+    if (except !== 'speak' && typeof audio !== 'undefined' && audio) { try { audio.pause(); } catch (e) {} }
+    if (except !== 'lp' && typeof lpAudio !== 'undefined' && lpAudio) { try { lpAudio.pause(); } catch (e) {} }
+    if (except !== 'vid' && typeof vidAudio !== 'undefined' && vidAudio) { try { vidAudio.pause(); } catch (e) {} }
+    if (except !== 'dr' && typeof drState !== 'undefined' && drState && drState.audio) { try { drState.audio.pause(); } catch (e) {} }
+    if (window.speechSynthesis) try { window.speechSynthesis.cancel(); } catch (e) {}
+    if (except !== 'dr' && $('drAvatar')) $('drAvatar').classList.remove('speaking');
+    if (except !== 'speak' && typeof speaking !== 'undefined' && speaking) {
+      try { speaking.textContent = speaking.dataset.label || ''; } catch (e) {}
+      speaking = null;
+    }
+  } catch (e) {}
+}
+
 function speakBrowser(text, opts) {
   opts = opts || {};
   try {
@@ -2926,6 +2946,7 @@ function playVideoChunk(cIdx, runId) {
 async function openVideoLecture(lecIdx) {
   if (!review || !review.lectures || !review.lectures[lecIdx]) return;
   var lec = review.lectures[lecIdx];
+  stopAllAudio('vid');
   closeLecturePlayer();
   closeVideoModal();
   var myRun = vidRunId;
@@ -3019,9 +3040,11 @@ $('vidPlayBtn').addEventListener('click', function () {
     return;
   }
   if (vidAudio.paused) {
+    stopAllAudio('vid');
     vidAudio.play().catch(function () { if (vidState.script) speakBrowser(vidState.script); });
   } else {
-    vidAudio.pause();
+    stopAllAudio();
+    $('vidPlayBtn').textContent = '▶ تشغيل';
   }
 });
 $('vidBack').addEventListener('click', function () {
@@ -3060,6 +3083,7 @@ $('vidSpeed').addEventListener('change', function () {
   if (vidAudio) vidAudio.playbackRate = Number(this.value) || 1;
 });
 
+try { console.info('MoDx Platform Build: v4-STUDIO (Iapetus/Sulafat + Chunked Audio + StopAll)'); } catch (e) {}
 /* ============ Talk Live to Dr. MoDx / Dr. Jessy ============ */
 var drState = { idx: 0, msgs: [], audio: null, recog: null, busy: false };
 
@@ -3088,6 +3112,7 @@ function renderDrLog() {
 }
 async function speakDrReply(text) {
   stopDrVoice();
+  stopAllAudio('dr');
   var myDrRun = drVoiceRunId;
   var info = drPersonaInfo();
   var gdr = info.isF ? 'female' : 'male';
