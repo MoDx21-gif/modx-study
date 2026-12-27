@@ -1,111 +1,187 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="light">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="MoDx Study - منصة تعليمية تفاعلية">
-  <title>مودكس ستدي - منصة التعلم</title>
-  
-  <!-- Fonts -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>منصة MoDx للمراجعة الذكية | MoDx Smart Study Platform</title>
+  <meta name="description" content="ملخصات واختبارات وبطاقات ومساعد ذكي بالعربية والإنجليزية. Smart summaries, quizzes, flashcards and an AI study assistant.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="منصة MoDx للمراجعة الذكية | MoDx Smart Study Platform">
+  <meta property="og:description" content="ارفع ملفاتك أو اكتب اسم الدرس: ملخصات، اختبارات، بطاقات ومساعد ذكي. Upload PDFs or type a lesson and start revising.">
+  <meta property="og:site_name" content="MoDx Smart Study Platform">
+  <meta property="og:locale" content="ar_AR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="theme-color" content="#FAF7F2" id="theme-color-meta">
+
+  <!-- Prevent theme flicker (FOUC) before CSS renders -->
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem('modx_theme');
+        var saved = raw ? JSON.parse(raw) : '';
+        var colors = {
+          light: '#FAF7F2', dark: '#0F0E0C',
+          indigo: '#ffffff', 'indigo-dark': '#111216',
+          sage: '#f1f7f1', ocean: '#eef7fc', sepia: '#f7f0e1',
+          lavender: '#f5f2fd', peach: '#fff4ee', navy: '#0b1224',
+          slate: '#161b22', forest: '#0c1912', espresso: '#1b130f', plum: '#180f20'
+        };
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var theme = (saved && colors[saved]) ? saved : (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+        var meta = document.getElementById('theme-color-meta');
+        if (meta && colors[theme]) meta.setAttribute('content', colors[theme]);
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Inline SVG Favicon (Royal Black & Gold) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='%230F0E0C' stroke='%23D4AF37' stroke-width='3'/%3E%3Ctext x='32' y='44' font-family='Georgia,serif' font-size='34' font-weight='700' text-anchor='middle' fill='%23D4AF37'%3EM%3C/text%3E%3C/svg%3E">
+
+  <!-- Fonts (Cairo UI + Amiri Arabic Reading + Inter English) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Amiri:wght@400;600;700&display=swap" rel="stylesheet">
-  
-  <!-- favicon -->
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700;800&display=swap">
+
   <!-- Styles -->
-  <link rel="stylesheet" href="/css/styles.css">
-  
-  <!-- Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fontawesome/6.4.0/css/minimal-fontawesome.min.css">
+  <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
+<div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div>
+<noscript><p class="note">هذه المنصة تحتاج JavaScript. This app needs JavaScript.</p></noscript>
 
-  <!-- Header -->
-  <header>
-    <div class="container">
-      <h1>مودكس ستدي</h1>
-      <nav>
-        <a href="#home">الرئيسية</a>
-        <a href="#lessons">الدروس</a>
-        <a href="#about">عن المنصة</a>
-      </nav>
-      <!-- Theme toggle button -->
-      <button id="theme-toggle" class="btn" aria-label="تبديل الوضع الليلي/النواري" title="تبديل الوضع">
-        🌙
-      </button>
+<div class="wrap">
+  <header class="glass">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">M</div>
+      <div>
+        <h1 data-t="appName"></h1>
+        <div class="status"><span class="dot" id="dot"></span><span id="statusText"></span></div>
+      </div>
+    </div>
+    <div class="tools">
+      <select id="themeSel" data-ta="theme"></select>
+      <button class="btn" id="modeBtn" type="button" data-ta="lightDark">🌓</button>
+      <button class="btn" id="randomBtn" type="button" data-ta="randomTheme">🎲</button>
+      <button class="btn" id="langBtn" type="button"></button>
     </div>
   </header>
 
-  <!-- Main Content -->
-  <main class="container">
-    <section id="home" class="card">
-      <h2>مرحباً بك</h2>
-      <p class="arabic-text">
-        منصة مودكس ستدي هي وجهتك المثالية للتعلم والنمو. استكشف دوراتنا، شارك في الاختبارات، وتابع تقدمك بكل يسر.
-      </p>
-      <a href="#lessons" class="btn">استكشاف الدروس</a>
+  <nav id="tabs" role="tablist"></nav>
+
+  <main>
+    <section class="view on stack" id="view-setup">
+      <div class="glass">
+        <h2 data-t="profile"></h2>
+        <div class="grid">
+          <label class="f"><span data-t="name"></span><input type="text" id="name" autocomplete="name" maxlength="60" data-tp="namePh"></label>
+          <label class="f"><span data-t="age"></span><input type="number" id="age" min="3" max="99" inputmode="numeric"></label>
+          <div class="f"><span class="muted" id="genderHint"></span>
+            <div class="row"><button class="btn" type="button" data-gender="male" data-t="male"></button><button class="btn" type="button" data-gender="female" data-t="female"></button></div>
+          </div>
+          <label class="f"><span data-t="curriculum"></span><select id="curriculum"></select></label>
+          <label class="f" id="wStage"><span data-t="stage"></span><select id="stage"></select></label>
+          <label class="f" id="wDuration"><span data-t="duration"></span><select id="duration"></select></label>
+          <label class="f" id="wGrade"><span data-t="grade"></span><select id="grade"></select></label>
+          <label class="f" id="wTrack"><span data-t="track"></span><select id="track"></select></label>
+          <label class="f" id="wTerm"><span data-t="term"></span><select id="term"></select></label>
+          <label class="f" id="wMajor"><span data-t="major"></span><input type="text" id="major" list="majors" maxlength="100"><datalist id="majors"></datalist></label>
+          <label class="f" id="wCourse"><span data-t="course"></span><input type="text" id="course" maxlength="120" data-tp="coursePh"></label>
+          <label class="f"><span data-t="style"></span><select id="style"></select></label>
+        </div>
+      </div>
+
+      <div class="glass stack">
+        <h2 data-t="material"></h2>
+        <label class="drop" id="drop">
+          <input type="file" id="fileInput" accept="application/pdf,.pdf" multiple>
+          <strong data-t="dropTitle"></strong><br><span class="muted" data-t="dropHint"></span>
+        </label>
+        <ul class="files" id="fileList"></ul>
+        <label class="f"><span data-t="lesson"></span><input type="text" id="query" maxlength="150" data-tp="lessonPh"></label>
+        <p class="muted" data-t="privacy"></p>
+        <button class="btn primary" type="button" id="goBtn" data-t="generate"></button>
+        <div id="progress" hidden aria-live="polite">
+          <div class="bar busy"><i id="progressFill"></i></div>
+          <p class="muted" id="progressText"></p>
+        </div>
+        <div id="genMsg" aria-live="polite"></div>
+      </div>
+
+      <div class="glass">
+        <h2 data-t="voice"></h2>
+        <div class="row">
+          <button class="btn" type="button" data-voice="male" data-t="voiceMale"></button>
+          <button class="btn" type="button" data-voice="female" data-t="voiceFemale"></button>
+          <label class="f grow"><span data-t="speed"></span> <span id="rateVal" dir="ltr"></span><br><input type="range" id="rate" min="0.8" max="1.35" step="0.05" style="width:100%"></label>
+          <button class="btn" type="button" id="welcomeBtn" data-listen="welcome"></button>
+        </div>
+      </div>
     </section>
-    
-    <section id="lessons" class="card">
-      <h2>الدورات المتاحة</h2>
-      
-      <!-- Accordion Component: Lessons -->
-      <div class="accordion">
-        <button class="accordion-title" aria-expanded="false">
-          <span>مقدمة في البرمجة</span>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M5 3h14l-7 9-7-9z"/>
-          </svg>
-        </button>
-        <div class="accordion-content">
-          <p class="arabic-text">
-            ابدأ رحلة تعلم البرمجة من الصفر. تغطي هذه الدورة الأساسيات والمفاهيم الأساسية.
-          </p>
-        </div>
-      </div>
 
-      <div class="accordion">
-        <button class="accordion-title" aria-expanded="false">
-          <span>تصميم واجهات المستخدم</span>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M5 3h14l-7 9-7-9z"/>
-          </svg>
-        </button>
-        <div class="accordion-content">
-          <p class="arabic-text">
-            تعلم فن تصميم واجهات المستخدم الجذابة والسهلة الاستخدام باستخدام أحدث الأدوات.
-          </p>
-        </div>
+    <section class="view stack" id="view-lectures">
+      <div class="glass stack" id="lectureHead">
+        <input type="search" class="search" data-tp="search" data-ta="search">
+        <div class="bar"><i id="doneFill"></i></div>
+        <div class="studying-bar"><span class="muted" id="doneText"></span><div class="row"><button class="btn primary" type="button" id="studyingBtn"></button><button class="btn" type="button" id="exportBtn" data-t="export"></button></div></div>
+        <div id="sourceBox"></div>
+        <div id="reviewNotes"></div>
       </div>
+      <div class="cards" id="lectureList"></div>
+    </section>
 
-      <div class="accordion">
-        <button class="accordion-title" aria-expanded="false">
-          <span>أساسيات الـ HTML/CSS</span>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M5 3h14l-7 9-7-9z"/>
-          </svg>
-        </button>
-        <div class="accordion-content">
-          <p class="arabic-text">
-            Master the building blocks of the web: structure with HTML, style with CSS.
-          </p>
+    <section class="view stack" id="view-chat">
+      <div class="glass stack">
+        <h2 data-t="assistant"></h2>
+        <div class="row" id="quick">
+          <button class="btn" type="button" data-action="plan" data-t="qPlan"></button>
+          <button class="btn" type="button" data-action="simplify" data-t="qSimplify"></button>
+          <button class="btn" type="button" data-action="questions" data-t="qQuestions"></button>
+          <button class="btn" type="button" data-action="lastnight" data-t="qLast"></button>
+        </div>
+        <div class="log" id="chatLog" aria-live="polite"></div>
+        <form class="row" id="chatForm">
+          <input type="text" id="chatInput" class="grow" data-tp="chatPh" data-ta="chatPh" maxlength="1500" autocomplete="off" style="margin:0">
+          <button class="btn" type="button" id="micBtn" data-ta="mic" aria-pressed="false">🎤</button>
+          <button class="btn primary" type="submit" id="sendBtn" data-t="send"></button>
+        </form>
+      </div>
+    </section>
+
+    <section class="view stack" id="view-quiz">
+      <div class="glass row"><span class="grow" id="score"></span><button class="btn" type="button" id="quizReset" data-t="retry"></button></div>
+      <div class="cards" id="quizList"></div>
+    </section>
+
+    <section class="view stack" id="view-cards">
+      <div class="glass"><input type="search" class="search" data-tp="search" data-ta="search"><p class="muted" data-t="flipHint"></p></div>
+      <div class="cards" id="cardList"></div>
+    </section>
+
+    <section class="view stack" id="view-history">
+      <div class="glass"><h2 data-t="recent"></h2><div class="stack" id="historyList"></div></div>
+    </section>
+
+    <section class="view stack" id="view-timer">
+      <div class="glass stack center">
+        <h2 id="timerMode"></h2>
+        <div class="clock" id="clock" role="timer">25:00</div>
+        <div class="row center">
+          <button class="btn primary" type="button" id="timerStart"></button>
+          <button class="btn" type="button" id="timerReset" data-t="reset"></button>
+          <button class="btn" type="button" id="timerSkip" data-t="skip"></button>
         </div>
       </div>
     </section>
   </main>
+</div>
 
-  <!-- Footer -->
-  <footer class="card" style="margin-top: 40px; text-align: center;">
-    <p>&copy; 2024 مودكس ستدي. جميع الحقوق محفوظة.</p>
-    <p>منصة تم تطويرها بعناية ♥</p>
-  </footer>
+<div class="badge" lang="ar" dir="rtl">المصمم MoDx</div>
+<footer id="footer" lang="ar" dir="rtl">شكرا لكم على حسن استماعكم و اتمنى لكم التوفيق و بالنجاح اخوكم مودكس MoDx</footer>
+<div class="toast" id="toast" role="status" hidden></div>
 
-  <!-- Scripts -->
-  <script type="module" src="/js/data-layer.js"></script>
-  <script type="module" src="/js/audio-manager.js"></script>
-  <script type="module" src="/js/app.js"></script>
-  
+<!-- Main Application Script -->
+<script src="js/app.js" defer></script>
 </body>
 </html>
